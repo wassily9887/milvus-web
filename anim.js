@@ -209,15 +209,16 @@ qi.onload=()=>{qReady=true;draw()};qi.src='img/quill.svg';
 
 /* ---------- one clock for everything; it stops off screen, in hidden tabs and on request ---------- */
 let on=!still.matches,t=0,last=0,ready=false;const seen=new Set(),btn=$('#pz');
-const draw=()=>{if(ready&&seen.has(kc))kite(t+2);if(seen.has(fc))air(t+2);if(seen.has(bc))book(on||t?t:WR*2+.5);if(seen.has(tc))tax(on||t?t:TS*5+1);if(seen.has(pc))pay(on||t?t:7);if(seen.has(qc)&&qReady)sign(on||t?t:QW+.8)};
-btn.setAttribute('aria-pressed',!on);let raf=0;const loop=n=>{raf=0;if(!on||document.hidden)return;const d=min(.05,(n-last)/1000);last=n;t+=d;draw();go()};
+const ck=new Map(),T=(c,idle)=>on||t?ck.get(c)||0:idle;
+const draw=()=>{if(ready&&seen.has(kc))kite(t+2);if(seen.has(fc))air(t+2);if(seen.has(bc))book(T(bc,WR*2+.5));if(seen.has(tc))tax(T(tc,TS*5+1));if(seen.has(pc))pay(T(pc,7));if(seen.has(qc)&&qReady)sign(T(qc,QW+.8))};
+btn.setAttribute('aria-pressed',!on);let raf=0;const loop=n=>{raf=0;if(!on||document.hidden)return;const d=cl((n-last)/1000,0,.05);last=n;t+=d;for(const c of seen)ck.set(c,(ck.get(c)||0)+d);go();draw()};
 const go=()=>{if(on&&!raf&&!document.hidden&&seen.size)raf=requestAnimationFrame(loop)},start=()=>{last=performance.now();go()};
-const io=new IntersectionObserver(es=>{es.forEach(e=>e.isIntersecting?seen.add(e.target):seen.delete(e.target));draw();start()},{rootMargin:'80px'});
+const io=new IntersectionObserver(es=>{es.forEach(e=>e.isIntersecting?seen.add(e.target):seen.delete(e.target));draw();start()},{rootMargin:'-40px 0px'});
 const sync=()=>{btn.setAttribute('aria-pressed',!on);draw();start()};
 btn.addEventListener('click',()=>{on=!on;sync()});still.addEventListener('change',()=>{on=!still.matches;sync()});
 document.addEventListener('visibilitychange',start);new ResizeObserver(draw).observe(document.body);
 [fc,bc,tc,pc,qc].forEach(c=>{c.hidden=false;c.nextElementSibling?.matches?.('.still')&&(c.nextElementSibling.style.display='none')});[fc,bc,tc,pc,qc].forEach(c=>io.observe(c));
 src.onload=()=>{ready=true;kc.hidden=false;$('.kite.still').style.visibility='hidden';io.observe(kc);draw()};src.src='img/feathers.svg';
 document.fonts?.ready.then(draw);
-window.__anim={set:v=>{on=false;t=v;draw()}};
+window.__anim={set:v=>{on=false;t=v;[bc,tc,pc,qc].forEach(c=>ck.set(c,v));draw()}};
 }
