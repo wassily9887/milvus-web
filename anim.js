@@ -15,47 +15,53 @@ function raster(s){ // redraw the sprite sheet only when the size really changes
   if(atlas&&abs(as-s)<.02)return;as=s;atlas=document.createElement('canvas');atlas.width=Math.ceil(A.w*s);atlas.height=Math.ceil(A.h*s);atlas.getContext('2d').drawImage(src,0,0,A.w*s,A.h*s)}
 const spr=(f,ang,tw)=>{kx.save();kx.translate(f.x,f.y);kx.rotate(-ang*D);kx.scale(tw,1);kx.drawImage(atlas,f.cx*as,f.cy*as,f.w*as,f.h*as,-f.ox,-f.oy,f.w,f.h);kx.restore()};
 const cell=c=>kx.drawImage(atlas,c[0]*as,c[1]*as,c[2]*as,c[3]*as,-c[4],-c[5],c[2],c[3]);
-function wing(m,t){
-  const beat=sin(t*1.15),lag=sin(t*1.15-.7),W=x=>gust(t,m*x);
-  kx.save();kx.scale(m,1);
-  kx.translate(8,-52);kx.rotate((-1.1+2.1*beat+.5*W(120))*D);kx.scale(.982+.018*cos(t*1.15),1);kx.translate(-8,52);
-  // hand: follows the arm a moment later, fingers open and close
-  const open=1+.035*lag;
-  kx.save();kx.translate(196,-116);kx.rotate((1.9*lag+.6*W(300))*D);kx.translate(-196,116);
-  prim.forEach((f,k)=>{const n=k/9,g=W(260+k*22);spr(f,24+(f.a-24)*open+(1.1+2.6*n)*g+(.5+.9*n)*sin(t*(3.1+n*.8)+k*1.7),1-.1*n*(.5+.5*sin(t*1.3+k*.9)))});
+// Wing beat with depth: seen from above and a little behind, so a raised wing gets shorter and climbs the screen.
+const TILT=.37,OM=2*PI/2.9;
+function beat(t){const ph=t*OM,e=cl(.5+.95*sin(t*2*PI/18.5+.9)),E=.2+.8*e*e*(3-2*e); // a run of strong beats, then a long glide
+  return{E,th:(4+E*23*sin(ph+.32*sin(ph)))*D,fi:-15*E*cos(ph)*D,fold:E*max(0,cos(ph)),down:E*max(0,-cos(ph)),rise:E*sin(ph+.25)}}
+function wing(m,t,B){
+  const W=x=>gust(t,m*x),A1=()=>{kx.translate(8,-52);kx.transform(cos(B.th),-TILT*sin(B.th),0,1,0,0);kx.translate(-8,52)};
+  kx.save();kx.scale(m,1);kx.translate(8,-52);kx.rotate((-1.2+2.2*B.fold+.4*W(120))*D);kx.translate(-8,52);
+  // hand: hinged at the wrist, it trails the arm and half closes on the way up
+  const be=B.th+B.fi,hand=()=>{kx.translate(8+188*cos(B.th),-116-TILT*188*sin(B.th));kx.transform(cos(be),-TILT*sin(be),0,1,0,0);kx.rotate((6.5*B.fold-1.5*B.down+.5*W(300))*D);kx.translate(-196,116)};
+  const open=1+.05*B.down-.13*B.fold;
+  kx.save();hand();
+  prim.forEach((f,k)=>{const n=k/9,g=W(260+k*22);spr(f,24+(f.a-24)*open+(.9+2.2*n)*g+(.4+.8*n)*sin(t*(3.1+n*.8)+k*1.7)+3.2*n*B.down,1-.16*n*B.fold-.06*n*(.5+.5*sin(t*1.3+k*.9)))});
   kx.restore();
-  sec.forEach((f,k)=>spr(f,f.a+1.5*W(f.x+60)+.55*sin(t*2.6+k*1.25)+.9*lag,1-.07*(.5+.5*sin(t*1.5+k*.8))));
-  cov.forEach((f,k)=>spr(f,f.a+1.1*W(f.x+30)+.8*sin(t*2.2+k*2.1),1));
-  cell(A.panel);
+  kx.save();A1();sec.forEach((f,k)=>spr(f,f.a+1.4*W(f.x+60)+.5*sin(t*2.6+k*1.25)+2.4*B.fold-1.6*B.down,1-.1*B.fold-.04*(.5+.5*sin(t*1.5+k*.8))));kx.restore();
+  const on=(o,fn)=>{kx.save();o?hand():A1();fn();kx.restore()};
+  // coverts row by row, so that every upper row lies over the whole row below it
+  for(const[i0,i1]of[[0,15],[15,32],[32,51]])for(const o of[true,false])on(o,()=>{for(let k=i0;k<i1;k++){const f=cov[k];if((f.x>196)==o)spr(f,f.a+1.1*W(f.x+30)+.7*sin(t*2.2+k*2.1)+1.4*B.fold,1)}});
+  const c=A.panel;for(const o of[true,false])on(o,()=>{const cut=o?196:0,wd=o?c[2]-196:196;kx.drawImage(atlas,(c[0]+cut)*as,c[1]*as,wd*as,c[3]*as,cut-(o?.4:0),-c[5],wd+.4,c[3])});
+  kx.save();A1();scap.forEach((f,k)=>spr(f,f.a+.8*gust(t,m*f.x)+.6*sin(t*1.9+k*1.9+m)+1.2*B.fold,1));kx.restore();
   kx.restore()}
 function kite(t){
-  const[r,w]=fit(kc,2),s=w/1060*r;if(!s)return;raster(s);
+  const[r,w]=fit(kc,2),s=w/1060*r;if(!s)return;raster(s);const B=beat(t);
   kx.setTransform(1,0,0,1,0,0);kx.clearRect(0,0,kc.width,kc.height);kx.imageSmoothingQuality='high';
-  // one long, lazy loop on the wind
-  kx.setTransform(s,0,0,s,(530+9*sin(t*.42))*s,(204+9*sin(t*.84+.5))*s);kx.rotate((1.5*sin(t*.42+1.1)+.3*gust(t,0))*D);
-  const steer=2.6*sin(t*.42+.4),fan=1+.06*sin(t*.84);
+  // the body sinks as the wings go up and is lifted by every down stroke
+  const z=1-.012*B.rise;kx.setTransform(s*z,0,0,s*z,(530+10*sin(t*.42))*s,(304+7*sin(t*.84+.5)+11*B.rise)*s);kx.rotate((1.4*sin(t*.42+1.1)+.3*gust(t,0))*D);
+  const steer=2.6*sin(t*.42+.4),fan=1+.05*sin(t*.84)+.03*B.down-.1*B.fold;
   tail.forEach((f,k)=>{for(const m of[1,-1]){kx.save();kx.scale(m,1);const n=f.a/21;spr(f,f.a*fan+m*steer*(.35+.65*n)+(.5+1.1*n)*gust(t+.6,m*(40+f.a*5))+.5*n*sin(t*2.8+k*1.4+m),1);kx.restore()}});
-  wing(1,t);wing(-1,t);
-  for(const m of[1,-1]){kx.save();kx.scale(m,1);scap.forEach((f,k)=>spr(f,f.a+.8*gust(t,m*f.x)+.6*sin(t*1.9+k*1.9+m),1));kx.restore()}
-  cell(A.body)}
+  wing(1,t,B);wing(-1,t,B);cell(A.body)}
 
-/* ---------- air ---------- */
+/* ---------- the land and the air stream down, so the bird travels up ---------- */
 const fc=$('#fc'),fx=fc.getContext('2d');
-const rnd=(n=>()=>(n=(n*16807)%2147483647)/2147483647)(77),wisps=Array.from({length:16},()=>({x:rnd(),y:rnd(),l:.16+rnd()*.2,v:.05+rnd()*.05,o:.1+rnd()*.2,p:rnd()*6}));
+const rnd=(n=>()=>(n=(n*16807)%2147483647)/2147483647)(77),wisps=Array.from({length:26},()=>({x:rnd(),y:rnd(),l:.12+rnd()*.22,v:.75+rnd()*.7,o:.12+rnd()*.26,p:rnd()*6}));
+const land=(x,n)=>30*sin(x*.0042+n*.071)+22*sin(x*.0083-n*.047+1.7)+46*sin(n*.113+x*.0016)+13*sin(x*.017+n*.031);
 function air(t){
   const[r,w,h]=fit(fc,1.5);if(!w)return;fx.setTransform(r,0,0,r,0,0);fx.clearRect(0,0,w,h);
-  const small=w<620,K=small?30:44,mid=h*(small?.52:.44),amp=h*(small?.1:.19);fx.lineWidth=.7;
-  for(let j=0;j<K;j++){const q=j/(K-1);fx.beginPath();
-    for(let i=0;i<=80;i++){const u=i/80,x=u*w,y=mid+amp*(sin(2*PI*1.25*u-t*.22+q*PI+.6)*(.55+.45*cos(2*PI*1.7*u-t*.13+q*3))+(q-.5)*.9*cos(2*PI*u-t*.17+.6));i?fx.lineTo(x,y):fx.moveTo(x,y)}
-    fx.strokeStyle=`rgba(135,144,160,${.62-.3*abs(q-.5)})`;fx.stroke()}
-  // thin breaths of wind slipping past the wings, always downwards: the bird moves forward
-  for(const a of wisps){const y=((a.y+t*a.v)%1.4-.2)*h,L=a.l*h,x0=a.x*w;fx.beginPath();
-    for(let i=0;i<=14;i++){const yy=y-L*(1-i/14),x=x0+(small?6:14)*sin(yy*.008+a.p+t*.25);i?fx.lineTo(x,yy):fx.moveTo(x,yy)}
-    const g=fx.createLinearGradient(0,y-L,0,y);g.addColorStop(0,'rgba(236,238,242,0)');g.addColorStop(.7,`rgba(236,238,242,${a.o})`);g.addColorStop(1,'rgba(236,238,242,0)');fx.strokeStyle=g;fx.lineWidth=.9;fx.stroke()}}
+  const k=w<620?.62:1,go=(t*46-7*beat(t).E*sin(t*OM))*k; // a small surge with every beat
+  // contour lines of the ground far below: each keeps its shape as it passes
+  const gap=13*k,n0=floor((-130*k-go)/gap),n1=Math.ceil((h+130*k-go)/gap);fx.lineWidth=.75;
+  for(let n=n0;n<=n1;n++){const y0=n*gap+go;fx.beginPath();for(let x=-10;x<=w+24;x+=24*k){const y=y0+land(x/k,n)*k;x<0?fx.moveTo(x,y):fx.lineTo(x,y)}
+    fx.strokeStyle=`rgba(135,144,160,${n%5?.26:.6})`;fx.stroke()}
+  // nearer the bird, thin threads of wind rush past
+  for(const a of wisps){const H=1.5*h,y=((a.y*H+go*4.2*a.v)%H)-.2*h,L=a.l*h,x0=a.x*w;fx.beginPath();
+    for(let i=0;i<=12;i++){const yy=y-L*(1-i/12),x=x0+7*k*sin(yy*.006+a.p);i?fx.lineTo(x,yy):fx.moveTo(x,yy)}
+    const g=fx.createLinearGradient(0,y-L,0,y);g.addColorStop(0,'rgba(236,238,242,0)');g.addColorStop(.75,`rgba(236,238,242,${a.o})`);g.addColorStop(1,'rgba(236,238,242,0)');fx.strokeStyle=g;fx.lineWidth=1;fx.stroke()}}
 
 /* ---------- ledger ---------- */
 const bc=$('#bc'),bx=bc.getContext('2d'),INK='#eceef2',PG='#424955',GOLD='#c0a56f';
-const H={sk:['Faktúry','DPH','Mzdy','Banka','Závierka'],hu:['Számlák','ÁFA','Bérek','Bank','Zárlat'],de:['Rechnungen','MwSt.','Löhne','Bank','Abschluss'],en:['Invoices','VAT','Payroll','Bank','Year-end']};
 const sum=a=>a.reduce((x,y)=>x+y,0),num=n=>String(n).replace(/\B(?=(\d{3})+$)/g,'\u2009');
 // five spreads, each laid out differently; both sides of a spread come to the same total
 const S=[
@@ -65,7 +71,7 @@ const S=[
  [{k:'date',v:[2400,315,1890,64,720,1255,430]},{k:'line',v:[2400,2715,4605,4669,5389,6644,7074]}],
  [{k:'bars',v:[3120,3480,2960,4015,4380,3905,4640]},{k:'date',v:[6600,2960,4015,4380,3905,2140,2500]}]];
 const total=p=>p.k=='cols'?sum(p.v.map(r=>r[0]+r[1])):p.k=='line'?p.v.at(-1):sum(p.v);
-const PW=218,PH=165,arch=u=>46*pow(max(0,sin(PI*min(1,u*1.02))),.8);
+const PW=218,PH=165,arch=u=>27*sin(PI*min(1,u*1.01));
 // a point of a page: sd -1 left, 1 right, or f = turning progress 0..1
 const flat=(sd,u,v)=>[sd*u*(205+30*v),-70+v*165-arch(u)*(1-.25*u)+u*8];
 function turn(f){ // profile of the lifted page, bending as it goes over
@@ -73,21 +79,20 @@ function turn(f){ // profile of the lifted page, bending as it goes over
   for(let i=1;i<=n;i++){const a=phi-b*(i/n)*(f<.62?1:.55)+b*.28;X.push(X[i-1]+cos(a)/n);Z.push(Z[i-1]+sin(a)/n)}
   const k=pow(abs(cos(phi)),1.5);
   return(u,v)=>{const i=min(n-1,floor(u*n)),q=u*n-i,x=X[i]+(X[i+1]-X[i])*q,z=Z[i]+(Z[i+1]-Z[i])*q;return[x*(205+30*v),-70+v*165-max(0,z)*112-k*arch(u)*(1-.25*u)+u*8*k]}}
-function page(P,left,pg,head,prog,shade){
+function page(P,left,pg,prog,shade){
   const Q=(q,v)=>P(left?1-q:q,v),line=(a,n=20)=>{for(let i=0;i<=n;i++){const p=a(i/n);i?bx.lineTo(p[0],p[1]):bx.moveTo(p[0],p[1])}};
   const st=(c,w,o=1)=>{bx.strokeStyle=c;bx.lineWidth=w;bx.globalAlpha=o;bx.stroke();bx.globalAlpha=1;bx.beginPath()};
   bx.beginPath();for(let i=0;i<=24;i++){const p=Q(i/24,0);i?bx.lineTo(...p):bx.moveTo(...p)}for(let i=24;i>=0;i--)bx.lineTo(...Q(i/24,1));bx.closePath();bx.fillStyle=PG;bx.fill();if(shade){bx.fillStyle=`rgba(20,23,29,${shade})`;bx.fill()}st(INK,1.3);
   for(let u=.004;u<.4;u+=.009+u*.06)line(v=>P(u,v),8);st(INK,.6,.6);
   for(let r=1;r<=9;r++)line(q=>Q(.03+.94*q,(r+.6)/10.4));st(INK,.55,.5);
-  // write on the paper: local axes follow the curve; text facing away is not drawn
-  const at=(q,v,fn)=>{const p=Q(q,v),a=Q(min(1,q+.02),v),b=Q(max(0,q-.02),v),d=Q(q,min(1,v+.03)),e=Q(q,max(0,v-.03)),dq=min(1,q+.02)-max(0,q-.02),dv=min(1,v+.03)-max(0,v-.03);
-    const ax=(a[0]-b[0])/dq/PW,ay=(a[1]-b[1])/dq/PW,cx=(d[0]-e[0])/dv/PH,cy=(d[1]-e[1])/dv/PH;if(ax*cy-ay*cx<.12)return;bx.save();bx.transform(ax,ay,cx,cy,p[0],p[1]);fn();bx.restore()};
-  const txt=(s,q,v,o={})=>at(q,v,()=>{bx.font=`${o.b?600:500} ${o.z||12.5}px "Source Serif 4",Georgia,serif`;bx.textAlign=o.al||'right';bx.fillStyle=o.c||'#fff';bx.fillText(s,0,0)});
+  // write on the paper: each figure stands on its ruled line and turns with it, unsheared, like ink on a real page
+  const txt=(z,q,v,o={})=>{bx.font=`${o.b?600:500} ${o.z||13}px "Source Serif 4",Georgia,serif`;bx.textAlign='center';bx.fillStyle=o.c||'#fff';let e=q;
+    for(let i=z.length-1;i>=0;i--){const w=bx.measureText(z[i]).width+.35,m=e-w/2/PW,a=Q(m-.012,v),b=Q(m+.012,v),dx=(b[0]-a[0])/.024/PW,dy=(b[1]-a[1])/.024/PW;e-=w/PW;if(dx<.22)continue;
+      bx.save();bx.translate((a[0]+b[0])/2,(a[1]+b[1])/2);bx.rotate(Math.atan2(dy,dx));bx.scale(min(1.06,Math.hypot(dx,dy)),1);bx.fillText(z[i],0,0);bx.restore()}};
   const hand=(q0,q1,v,g)=>{if(g<=0)return;const n=floor((q1-q0)*150);bx.beginPath();for(let i=0;i<=n*g;i++){const p=Q(q0+(q1-q0)*i/n,v),f=i*1.25;bx.lineTo(p[0]+1.2*cos(f),p[1]-3-(1.8+.8*sin(i*.33))*sin(f))}st(INK,.8,.85)};
-  const N=pg.v.length,R=k=>(k+2.45)/10.4,step=k=>cl(prog*(N+1.6)-k-.4),rev=(s,g)=>s.slice(0,Math.ceil(s.length*g-.001));
-  if(prog>0)txt(rev(head,cl(prog*9)),left?.06:.15,left?.135:.15,{al:'left',z:15,c:GOLD,b:1});
+  const N=pg.v.length,R=k=>(k+2.6)/10.4-.011,step=k=>cl(prog*(N+1.6)-k-.4),rev=(s,g)=>s.slice(0,Math.ceil(s.length*g-.001));
   const rule=q=>{line(v=>Q(q,.05+.92*v),8);st(GOLD,.9,.9)};
-  const inner=left?.87:.95,val=(k,s,q,o)=>{const g=step(k);if(g>0)txt(rev(s,g),q,R(k),o)};
+  const inner=left?.86:.95,val=(k,s,q,o)=>{const g=step(k);if(g>0)txt(rev(s,g),q,R(k),o)};
   const w=k=>[.36,.44,.3,.42,.34,.4,.27][k];
   if(pg.k=='list'){rule(left?.61:.66);rule(left?.64:.69);pg.v.forEach((n,k)=>{hand(.07,.1+w(k),R(k),cl(step(k)*1.6));val(k,num(n),inner,{})})}
   if(pg.k=='date'){rule(.24);rule(left?.63:.68);pg.v.forEach((n,k)=>{val(k,`${3+k*4}.`,.2,{c:'#c3c9d3'});hand(.29,.3+w(6-k)*.85,R(k),cl(step(k)*1.6));val(k,num(n),inner,{})})}
@@ -95,17 +100,17 @@ function page(P,left,pg,head,prog,shade){
   if(pg.k=='bars'){rule(left?.66:.7);const mx=max(...pg.v);pg.v.forEach((n,k)=>{const g=ease(step(k)),v=R(k);if(g>0){const e=.07+.53*n/mx*g;bx.beginPath();line(q=>Q(.07+(e-.07)*q,v-.052),8);line(q=>Q(e-(e-.07)*q,v+.004),0);for(let i=8;i>=0;i--)bx.lineTo(...Q(.07+(e-.07)*i/8,v));bx.closePath();bx.fillStyle=GOLD;bx.globalAlpha=.85;bx.fill();bx.globalAlpha=1;bx.beginPath()}val(k,num(n),inner,{})})}
   if(pg.k=='line'){rule(.7);const mx=max(...pg.v),pt=k=>Q(.1+.52*k/(N-1),.78-.52*pg.v[k]/mx),g=prog*(N+1.6)-.4;bx.beginPath();for(let k=0;k<N;k++){const a=cl(g-k);if(a<=0)break;const p=pt(k);if(!k)bx.moveTo(...p);else{const o=pt(k-1);bx.lineTo(o[0]+(p[0]-o[0])*a,o[1]+(p[1]-o[1])*a)}}st(GOLD,1.8);
     for(let k=0;k<N;k++)if(g>k+.9){const p=pt(k);bx.beginPath();bx.arc(p[0],p[1],2.4,0,7);bx.fillStyle='#fff';bx.fill()}pg.v.forEach((n,k)=>val(k,num(n),inner,{}))}
-  const g=step(N);if(g>0){line(q=>Q(inner-.24*g+.24*g*q,R(N-1)+.03),6);st(GOLD,1.3);txt(rev(num(total(pg)),g),inner,R(N)+.012,{c:GOLD,b:1,z:14.5})}}
+  const g=step(N);if(g>0){line(q=>Q(inner-.24*g+.24*g*q,R(N-1)+.026),6);st(GOLD,1.3);txt(rev(num(total(pg)),g),inner,R(N),{c:GOLD,b:1,z:14})}}
 const WR=4.6,HOLD=1.5,FL=1.5,CY=WR*2+HOLD+FL;
 function book(t){
   const[r,w,h]=fit(bc,2);if(!w)return;const s=w/524*r;bx.setTransform(1,0,0,1,0,0);bx.clearRect(0,0,bc.width,bc.height);bx.setTransform(s,0,0,s,262*s,176*s);bx.lineJoin=bx.lineCap='round';
-  const n=floor(t/CY)%5,c=t%CY,m=(n+1)%5,hd=H[document.documentElement.lang]||H.sk,f=c>CY-FL?ease((c-CY+FL)/FL):0;
+  const n=floor(t/CY)%5,c=t%CY,m=(n+1)%5,f=c>CY-FL?ease((c-CY+FL)/FL):0;
   for(let k=9;k>=0;k--)for(const sd of[-1,1]){const o=k*2.6;bx.beginPath();for(let i=0;i<=20;i++){const p=flat(sd,i/20,1);i?bx.lineTo(p[0]+sd*o*.5,p[1]+o):bx.moveTo(p[0],p[1]+o)}const e=flat(sd,1,0);bx.lineTo(e[0]+sd*o*.5,e[1]+o);bx.lineTo(...flat(sd,0,0));bx.closePath();bx.fillStyle=PG;bx.fill();bx.strokeStyle=INK;bx.lineWidth=.75;bx.stroke()}
   const L=(u,v)=>flat(-1,u,v),R=(u,v)=>flat(1,u,v);
   const pl=cl(c/WR),pr=cl((c-WR)/WR);
-  page(L,true,S[n][0],hd[n],pl,f?.28*max(0,sin(PI*f))*(f>.5):0);
-  page(R,false,S[f?m:n][1],hd[f?m:n],f?0:pr,f?.3*sin(PI*f)*(f<.7):0);
-  if(f){const T=turn(f);f<.5?page(T,false,S[n][1],hd[n],1,.12*sin(PI*f)):page(T,true,S[m][0],hd[m],0,.12*sin(PI*f))}
+  page(L,true,S[n][0],pl,f?.28*max(0,sin(PI*f))*(f>.5):0);
+  page(R,false,S[f?m:n][1],f?0:pr,f?.3*sin(PI*f)*(f<.7):0);
+  if(f){const T=turn(f);f<.5?page(T,false,S[n][1],1,.12*sin(PI*f)):page(T,true,S[m][0],0,.12*sin(PI*f))}
   // ribbon, stirred by the same air
   const sw=2.2*gust(t,0);bx.beginPath();bx.moveTo(3,-70);bx.bezierCurveTo(8,-20,-1,40,10,112);bx.bezierCurveTo(12+sw*.4,130,8+sw,142,15+sw*1.7,162);bx.strokeStyle=GOLD;bx.lineWidth=4.6;bx.stroke();bx.strokeStyle='#ead9b4';bx.lineWidth=.9;bx.stroke()}
 
@@ -150,75 +155,82 @@ function tax(t){
   tx.beginPath();tx.moveTo(18,186);tx.lineTo(338,186);tx.strokeStyle='#373d4744';tx.lineWidth=1;tx.stroke();tx.beginPath();tx.moveTo(18,186);const p0=(i%N+cl(c/TS))/N;tx.lineTo(18+320*p0,186);tx.strokeStyle=DG;tx.lineWidth=2;tx.stroke()}
 
 /* ---------- payroll: one hand counts the coins out, another takes them ---------- */
-const pc=$('#pc'),px=pc.getContext('2d'),DK='#2b303a',SK='#ead9b4',CO='#c0a56f',HI='#f0e4c8';
-const Pt=d=>new Path2D(d);
-const TOPR=(()=>{const p=new Path2D();for(const[a,b,n,k]of[[25,38,14,6],[9,22,9,5]])for(let j=0;j<k;j++)for(let i=0;i<=120;i++){const u=2*PI*i/120,q=(a+b)/2+(b-a)/2*sin(n*u+2*PI*j/k);p[i?'lineTo':'moveTo'](q*cos(u),q*sin(u)*.32)}return p})();
-function coin(x,y,top,h=14){const R=44,k=.32;px.save();px.translate(x,y);px.beginPath();px.ellipse(0,0,R,R*k,0,0,PI);px.lineTo(-R,h);px.ellipse(0,h,R,R*k,0,PI,0,true);px.closePath();px.fillStyle=CO;px.fill();px.strokeStyle=DK;px.lineWidth=1.3;px.stroke();
-  px.beginPath();for(let i=1;i<60;i++){const a=PI*i/60;if(a>PI*.6&&i%2)continue;const X=R*cos(a),Y=R*k*sin(a);px.moveTo(X,Y+2);px.lineTo(X,Y+h-2);if(a<PI*.28){px.moveTo(R*cos(a+.02),Y+2);px.lineTo(R*cos(a+.02),Y+h-2)}}px.lineWidth=.75;px.stroke();
-  px.beginPath();px.ellipse(0,0,R,R*k,0,0,7);px.fillStyle=top?HI:CO;px.fill();px.lineWidth=1.3;px.stroke();if(top){px.lineWidth=.55;px.stroke(TOPR);px.beginPath();px.ellipse(0,0,R*.91,R*.91*k,0,0,7);px.lineWidth=.8;px.stroke()}px.restore()}
-const HAND={
- ring:Pt('M-52 -70C-18 -72 14 -58 25 -36C32 -21 34 -8 30 2C27 8 20 7 18 0C15 -14 4 -28 -14 -36C-30 -42 -46 -46 -60 -44Z'),
- mid:Pt('M-60 -70C-26 -70 4 -55 15 -33C22 -18 24 -5 20 5C17 11 10 10 8 3C5 -11 -5 -25 -23 -32C-40 -38 -54 -42 -66 -38Z'),
- palm:Pt('M-156 -60C-128 -74 -98 -79 -70 -71C-42 -63 -16 -48 -3 -28C5 -15 9 -5 7 4C5 11 -4 11 -7 4C-10 -8 -18 -18 -31 -24C-46 -30 -58 -24 -66 -12C-80 6 -112 10 -156 2Z'),
- thumb:Pt('M-116 -24C-96 -22 -76 -20 -56 -10C-38 -2 -20 1 -8 6C2 11 1 20 -9 21C-28 23 -52 21 -72 15C-94 10 -110 6 -126 0')};
-const hatch=(path,fill,f,l=1.35)=>{px.fillStyle=fill;px.fill(path);px.save();px.clip(path);px.beginPath();f();px.strokeStyle=DK;px.lineWidth=.62;px.stroke();px.restore();px.strokeStyle=DK;px.lineWidth=l;px.stroke(path)};
-function handBack(sl){ // sleeve, cuff, far fingers, palm
-  const S=Pt('M-172 -76C-230 -96 -300 -112 -420 -128V44C-320 36 -240 28 -172 14Z');hatch(S,sl?'#373d47':'#eceef2',()=>{});px.save();px.clip(S);px.beginPath();for(let i=0;i<46;i++){const x=-176-i*5.4;px.moveTo(x,-140);px.quadraticCurveTo(x-14,-30,x+4,60)}px.strokeStyle=sl?'#8790a0':DK;px.lineWidth=sl?.7:.55;px.stroke();px.restore();
-  hatch(Pt('M-150 -66C-158 -72 -170 -78 -180 -80C-186 -50 -186 -10 -178 18C-168 18 -158 12 -150 8C-155 -16 -155 -42 -150 -66Z'),sl?'#fff':CO,()=>{for(let i=0;i<5;i++){px.moveTo(-154-i*1.2,2+i);px.quadraticCurveTo(-160-i*2,-26,-155-i*1.4,-50)}});
-  for(const f of['ring','mid'])hatch(HAND[f],SK,()=>{for(let i=0;i<26;i++){px.moveTo(-50+i*3.4,-34+i*.9);px.quadraticCurveTo(-42+i*3.2,-46+i,-34+i*2.9,-50+i*1.5)}});
-  hatch(HAND.palm,SK,()=>{for(let i=0;i<46;i++){const x=-156+i*3.5,top=i<20?-34+i*.3:-28+(i-20)*1.35;px.moveTo(x,20);px.quadraticCurveTo(x+7,top+16,x+15,top)}for(let i=0;i<9;i++){px.moveTo(-70+i*2.6,-68+i*.6);px.quadraticCurveTo(-66+i*2.6,-62,-66+i*2.4,-56+i*.7)}})}
-function handFront(){hatch(HAND.thumb,SK,()=>{for(let i=0;i<34;i++){const x=-124+i*3.4;px.moveTo(x,28);px.quadraticCurveTo(x+4,14+i*.12,x+10,5+i*.24)}});px.beginPath();px.moveTo(-20,7);px.quadraticCurveTo(-8,8,-4,13);px.quadraticCurveTo(-9,17,-19,15);px.strokeStyle=DK;px.lineWidth=.9;px.stroke()}
-const CT=1.75,NC=5,PCY=CT*NC+5.6,SX=182,SY=226;
+// The hands were modelled in 3D and engraved from their own light; seven frames open and close the fingers.
+const pc=$('#pc'),px=pc.getContext('2d'),DK='#2b303a',CO='#c0a56f',HI='#f0e4c8',RC=32,CH=11;
+const pic=n=>{const i=new Image();i.onload=()=>draw();i.src=`img/${n}.webp`;return i},HP={coin:{arm:null,hand:null,top:12,h:544},stack:{arm:null,hand:null,top:11,h:560}};
+const TOPR=(()=>{const p=new Path2D();for(const[a,b,n,k]of[[18.5,27.5,14,6],[6.5,16,9,5]])for(let j=0;j<k;j++)for(let i=0;i<=120;i++){const u=2*PI*i/120,q=(a+b)/2+(b-a)/2*sin(n*u+2*PI*j/k);p[i?'lineTo':'moveTo'](q*cos(u),q*sin(u)*.32)}return p})();
+function coin(x,y,top){const R=RC,k=.32,h=CH;px.save();px.translate(x,y);px.beginPath();px.ellipse(0,0,R,R*k,0,0,PI);px.lineTo(-R,h);px.ellipse(0,h,R,R*k,0,PI,0,true);px.closePath();px.fillStyle=CO;px.fill();px.strokeStyle=DK;px.lineWidth=1.1;px.stroke();
+  px.beginPath();for(let i=1;i<56;i++){const a=PI*i/56;if(a>PI*.6&&i%2)continue;const X=R*cos(a),Y=R*k*sin(a);px.moveTo(X,Y+1.6);px.lineTo(X,Y+h-1.6);if(a<PI*.28){px.moveTo(R*cos(a+.025),Y+1.6);px.lineTo(R*cos(a+.025),Y+h-1.6)}}px.lineWidth=.6;px.stroke();
+  px.beginPath();px.ellipse(0,0,R,R*k,0,0,7);px.fillStyle=top?HI:CO;px.fill();px.lineWidth=1.1;px.stroke();if(top){px.lineWidth=.45;px.stroke(TOPR);px.beginPath();px.ellipse(0,0,R*.91,R*.91*k,0,0,7);px.lineWidth=.7;px.stroke()}px.restore()}
+// draw a hand with its grip at the origin; front = only what passes before the coins
+function hand(g,o,front){const p=HP[g];if(!p.hand.complete||!p.arm.complete||!p.hand.naturalWidth)return;const i=Math.round(cl(o)*6),y=-p.top*16,h=p.h/2;
+  if(!front)px.drawImage(p.arm,-464,y,248,h);px.drawImage(p.hand,front?688:0,i*p.h,688,p.h,-216.4,y,344,h)}
+const sine=u=>.5-.5*cos(PI*cl(u)),span=(u,a,b)=>sine((u-a)/(b-a));
+const CT=2.7,NC=5,PCY=CT*NC+8.4;
 function pay(t){
-  const[r,w]=fit(pc,2);if(!w)return;const s=w/380*r;px.setTransform(1,0,0,1,0,0);px.clearRect(0,0,pc.width,pc.height);px.setTransform(s,0,0,s,0,0);px.lineCap=px.lineJoin='round';
-  // the counter
-  px.beginPath();for(let i=0;i<9;i++){const y=236+i*i*.55+i*2.2;px.moveTo(20+i*9,y);px.lineTo(360-i*9,y)}px.strokeStyle='#2b303a66';px.lineWidth=.8;px.stroke();
-  const c=t%PCY,n=min(NC,floor(c/CT)),g=c-CT*NC,yOf=k=>SY-14*k,jit=k=>[0,2,-2,1,-1][k];
-  const sh=(x,o)=>{px.beginPath();px.ellipse(x+7,SY+17,50,13,0,0,7);px.fillStyle=`rgba(43,48,58,${o})`;px.fill()};
+  if(!HP.coin.arm)for(const g in HP){HP[g].arm=pic(g+'-arm');HP[g].hand=pic(g+'-hand')}
+  const[r,w,h]=fit(pc,2);if(!w)return;const box=pc.parentElement,bw=box.clientWidth,ox=-pc.offsetLeft,oy=-pc.offsetTop,s=cl(bw/520,.66,1.12),X=ox+bw*(bw<420?.56:.6),Y=oy+box.clientHeight-46*s;
+  px.setTransform(1,0,0,1,0,0);px.clearRect(0,0,pc.width,pc.height);px.setTransform(r*s,0,0,r*s,X*r,Y*r);px.lineCap=px.lineJoin='round';px.imageSmoothingQuality='high';
+  px.beginPath();const lw=min(210,(bw*.36)/s);for(let i=0;i<8;i++){const y=4+i*i*.5+i*2.4;px.moveTo(-lw+i*11,y);px.lineTo(lw-i*11,y)}px.strokeStyle='#2b303a5c';px.lineWidth=.8;px.stroke();
+  const c=t%PCY,n=min(NC,floor(c/CT)),g=c-CT*NC,top=k=>-CH*(k+1),jit=k=>[0,1.6,-1.4,.9,-.8][k],L=-X/s-70,Rr=(w-X)/s+90;
+  const sh=(x,o,q=1)=>{px.beginPath();px.ellipse(x+6,3,RC*1.16*q,10*q,0,0,7);px.fillStyle=`rgba(43,48,58,${o})`;px.fill()};
   if(g<0){
-    const q=c/CT-n,x0=-10,y0=70,tx0=SX-12,ty=yOf(n)-8; // arrive, lower, let go, leave
-    const go1=ease(cl(q/.42)),low=ease(cl((q-.34)/.24)),up=ease(cl((q-.64)/.12)),out=ease(cl((q-.68)/.32));
-    const x=x0+(tx0-x0)*(go1-out),y=(y0+(ty-46-y0)*(go1-out))+46*low*(1-up)*(1)-6*sin(PI*cl((q-.7)/.3));
-    const held=q<.62;if(n||!held)sh(SX,.28);for(let k=0;k<n+(held?0:1);k++)coin(SX+jit(k),yOf(k),k==n-(held?1:0));
-    px.save();px.translate(x,y);px.rotate((9-3*low)*D);handBack(true);px.restore();
-    if(held){coin(x+12,y+8,true)}
-    px.save();px.translate(x,y);px.rotate((9-3*low)*D);handFront();px.restore()}
+    const q=c/CT-n,go1=span(q,0,.42),low=span(q,.3,.53),open=span(q,.53,.64),up=span(q,.6,.78),back=span(q,.66,1);
+    const ty=top(n)+5.5,x=L+(0-L)*(go1-back)+1.5*sin(t*1.1),y=ty-54*(1-low)-62*(1-go1)-50*up-30*back,held=q<.55,rot=(-7-5*(1-go1)-4*back+.6*sin(t*1.3))*D;
+    if(n)sh(0,.26);else sh(0,.26*low,.8+.2*low);
+    for(let k=0;k<n;k++)coin(jit(k),top(k),k==n-1&&(held||k!=n-1));
+    px.save();px.translate(x,y);px.rotate(rot);hand('coin',open*(1-span(q,.86,1)),false);px.restore();
+    if(held){px.save();px.translate(x,y);px.rotate(rot*(1-low));coin(0,-5.5,true);px.restore()}else coin(jit(n),top(n),true);
+    px.save();px.translate(x,y);px.rotate(rot);hand('coin',open*(1-span(q,.86,1)),true);px.restore()}
   else{
-    const inn=ease(cl((g-.5)/1.5)),lift=ease(cl((g-2.15)/.6)),out=pow(cl((g-2.5)/2.3),2)*(3-2*cl((g-2.5)/2.3)),dx=290*out,dy=-9*lift-10*out,hx=SX+26+(1-inn)*250+dx,hy=yOf(2)+4-(1-inn)*34+dy;
-    const H=f=>{px.save();px.translate(hx,hy);px.scale(-1,1);px.rotate((7-4*out)*D);f();px.restore()};
-    sh(SX+dx,.28*(1-.6*lift));H(()=>handBack(false));for(let k=0;k<NC;k++)coin(SX+jit(k)+dx+out*k*.8,yOf(k)+dy,k==NC-1);H(handFront)}}
+    const inn=span(g,.5,2.7),shut=span(g,2.6,3.3),lift=span(g,3.4,4.3),out=span(g,3.9,7.6),dx=Rr*1.25*out,dy=-10*lift-16*out,x=Rr*(1-inn)+dx,y=top(NC-1)+1.6-46*(1-inn)+dy;
+    const H=f=>{px.save();px.translate(x,y);px.scale(-1,1);px.rotate((-6-5*(1-inn)-3*out)*D);hand('stack',1-shut,f);px.restore()};
+    if(out<.999){sh(dx,.26*(1-.55*lift));H(false);for(let k=0;k<NC;k++)coin(jit(k)+dx,top(k)+dy,k==NC-1);H(true)}}}
 
 /* ---------- the quill signs: Milvus ---------- */
-const qc=$('#qc'),qx=qc.getContext('2d'),qi=new Image();let qReady=false;
+const qc=$('#qc'),qx=qc.getContext('2d'),qr=$('#qr'),qi=new Image();let qReady=false;
 const SIG=['M2 -62C-14 -70 -12 -98 8 -99C30 -99 27 -60 21 -30C17 -10 9 4 -5 3C-16 1 -15 -11 -5 -11','M21 -34C27 -64 40 -96 52 -99C60 -99 53 -60 51 -34C50 -14 50 -3 53 0C58 -34 74 -92 90 -99C100 -100 89 -60 86 -34C84 -12 85 2 95 0C104 -3 111 -16 118 -40C115 -26 111 -2 120 0C129 1 137 -14 143 -27C153 -50 169 -96 160 -103C151 -106 147 -62 146 -34C145 -10 147 1 156 0C164 -1 170 -13 175 -28C178 -38 183 -43 187 -38C193 -30 189 -3 197 0C209 1 220 -24 215 -41C218 -30 228 -30 236 -39C233 -26 229 -1 240 0C252 0 260 -21 264 -40C261 -26 257 1 268 0C277 -1 284 -14 290 -27C294 -35 297 -42 300 -45C299 -30 316 -21 310 -7C305 5 290 3 288 -6','M126 -61C127 -62 129 -61 128 -59C127 -57 125 -58 126 -61','M322 -8C352 -14 384 -34 374 -48C364 -58 338 -30 300 -12C210 26 90 20 22 33C-8 40 -2 51 24 46C140 26 262 22 352 27'];
-// sample every stroke once; pen lifts become short moves without ink
-const INKP=(()=>{const o=[],el=document.createElementNS('http://www.w3.org/2000/svg','path');let last;for(const d of SIG){el.setAttribute('d',d);const L=el.getTotalLength(),n=Math.ceil(L/1.6);const f=el.getPointAtLength(0);if(last){for(let i=1;i<=16;i++)o.push([last.x+(f.x-last.x)*i/16,last.y+(f.y-last.y)*i/16,0,sin(PI*i/16)])}for(let i=0;i<=n;i++){const p=el.getPointAtLength(L*i/n);o.push([p.x,p.y,1,0]);last=p}}
-  for(let i=1;i<o.length;i++){const a=o[i-1],b=o[i],h=Math.hypot(b[0]-a[0],b[1]-a[1])||1;b[4]=.85+3.5*pow(max(0,(b[1]-a[1])/h),1.5)}o[0][4]=1;for(let k=0;k<3;k++)for(let i=1;i<o.length-1;i++)o[i][4]=(o[i-1][4]+o[i][4]*2+o[i+1][4])/4;return o})();
-const QW=15,QR=6,QF=1.6,QC=QW+QR+QF;
+const QW=24,QR=7,QB=4,QC=QW+QR+QB,sl=(x,y)=>[x-y*.2,y];
+// the whole journey of the pen, sampled in time: [x, y, ink, width, lift]
+const PEN=(()=>{const o=[],el=document.createElementNS('http://www.w3.org/2000/svg','path');let last;
+  for(const d of SIG){el.setAttribute('d',d);const L=el.getTotalLength(),n=Math.ceil(L/1.5),f=el.getPointAtLength(0);
+    if(last){const m=Math.max(26,Math.ceil(Math.hypot(f.x-last.x,f.y-last.y)/2));for(let i=1;i<=m;i++){const u=sine(i/m);o.push([last.x+(f.x-last.x)*u,last.y+(f.y-last.y)*u,0,1,sin(PI*i/m)**2*13,1.5])}}
+    for(let i=0;i<=n;i++){const p=el.getPointAtLength(L*i/n);o.push([p.x,p.y,1,1,0,L/n]);last=p}}
+  const N=o.length,sm=(j,R)=>{const a=o.map(p=>p[j]);o.forEach((p,i)=>{let s=0,w=0;for(let k=-R;k<=R;k++){const q=a[i+k];if(q==null)continue;const g=Math.exp(-k*k/(R*R*.4));s+=q*g;w+=g}p[j]=s/w})};
+  for(let i=1;i<N;i++){const a=o[i-1],b=o[i],h=Math.hypot(b[0]-a[0],b[1]-a[1])||1;b[3]=.8+3.4*pow(max(0,(b[1]-a[1])/h),1.5)}sm(3,4);
+  // a calm hand: slower through the turns, never stopping dead
+  o.forEach((p,i)=>{const a=o[max(0,i-3)],b=o[min(N-1,i+3)],u=Math.atan2(p[1]-a[1],p[0]-a[0]),v=Math.atan2(b[1]-p[1],b[0]-p[0]);let d=abs(v-u);if(d>PI)d=2*PI-d;p[6]=p[5]*(1+1.5*d)+(p[2]?0:.5)});sm(6,14);
+  let c=0;o.forEach(p=>{c+=p[6];p[7]=c});o.forEach(p=>p[7]=p[7]/c*QW);
+  const E=sl(o[N-1][0],o[N-1][1]),S=sl(o[0][0],o[0][1]),R=[352,-66],HZ=40,M=QC*HZ,T=[];let k=0;
+  for(let i=0;i<M;i++){const t=i/HZ;if(t<=QW){while(k<N-1&&o[k][7]<t)k++;const a=o[max(0,k-1)],b=o[k],u=k?cl((t-a[7])/((b[7]-a[7])||1)):0,p=sl(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u);T.push([p[0],p[1],a[4]+(b[4]-a[4])*u])}
+    else{const g=span(t,QW,QW+4.2),q=span(t,QW+QR-.5,QC);T.push([E[0]+(R[0]-E[0])*g+(S[0]-R[0])*q,E[1]+(R[1]-E[1])*g+(S[1]-R[1])*q,24*g*(1-q)+34*sin(PI*q)**2])}}
+  // the feathered end follows a heavily smoothed copy of that path, so it only ever sways
+  const w=Math.round(1.25*HZ),K=[];for(let j=-2*w;j<=2*w;j++)K.push(Math.exp(-j*j/(2*w*w*.6)));const ks=sum(K);
+  const sf=(j,R,G,gs)=>T.map((_,i)=>{let v=0;for(let q=0;q<G.length;q++)v+=T[(i+q-R+M*4)%M][j]*G[q];return v/gs}),ax=sf(0,2*w,K,ks),ay=sf(1,2*w,K,ks),lz=(()=>{const G=[];for(let j=-9;j<=9;j++)G.push(Math.exp(-j*j/30));return sf(2,9,G,sum(G))})();
+  T.forEach((p,i)=>{p[2]=lz[i];p[3]=ax[i];p[4]=ay[i]});return{o,T,HZ,M}})();
 function sign(t){
-  const[r,w,h]=fit(qc,2);if(!w)return;const c=t%QC,s=w/540;qx.setTransform(1,0,0,1,0,0);qx.clearRect(0,0,qc.width,qc.height);qx.setTransform(r*s,0,0,r*s,26*s*r,(h-62*s)*r);
-  const M=INKP.length-1,sl=(x,y)=>[x-y*.2,y],e=cl(c/QW),pr=(e+.012*sin(e*2*PI*5))*M,n=floor(cl(pr,0,M)),fade=c>QW+QR?1-(c-QW-QR)/QF:1;
-  qx.lineCap='round';qx.strokeStyle='#373d47';qx.globalAlpha=fade;
-  for(let i=1;i<=n;i++){const a=INKP[i-1],b=INKP[i];if(!b[2]||!a[2])continue;const p=sl(a[0],a[1]),q=sl(b[0],b[1]);qx.beginPath();qx.moveTo(...p);qx.lineTo(...q);qx.lineWidth=b[4];qx.stroke()}
+  const[r,w]=fit(qc,1.75);if(!w)return;const c=t%QC,rw=qr.clientWidth,a=qr.getBoundingClientRect(),b=qc.getBoundingClientRect(),s=min(rw*.98/455,2.15),x0=a.left-b.left+26*s,y0=a.bottom-b.top-58*s;
+  qx.setTransform(1,0,0,1,0,0);qx.clearRect(0,0,qc.width,qc.height);qx.setTransform(r*s,0,0,r*s,x0*r,y0*r);qx.imageSmoothingQuality='high';
+  const o=PEN.o,fade=1-span(c,QW+QR-1.5,QW+QR+1.6);qx.lineCap='round';qx.strokeStyle='#373d47';qx.globalAlpha=fade;
+  for(let i=1;i<o.length&&fade>0;i++){const p=o[i-1],q=o[i];if(p[7]>c)break;if(!q[2]||!p[2])continue;const u=cl((c-p[7])/((q[7]-p[7])||1)),A=sl(p[0],p[1]),B=sl(p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u);qx.beginPath();qx.moveTo(...A);qx.lineTo(...B);qx.lineWidth=q[3];qx.stroke()}
   qx.globalAlpha=1;
-  const P=INKP[n],E=INKP[M],S=INKP[0];let[x,y]=sl(P[0],P[1]),lift=P[3]*9;
-  if(c>QW){const a=ease(cl((c-QW)/2.2)),b=ease(cl((c-QW-QR+1.2)/(QF+1.2))),R=[384,-20],A=sl(E[0],E[1]),B=sl(S[0],S[1]);x=A[0]+(R[0]-A[0])*a+(B[0]-R[0])*b;y=A[1]+(R[1]-A[1])*a+(B[1]-R[1])*b;lift=26*sin(PI*b)+3*sin(t*1.2)*a*(1-b)}
-  const d=n>3&&c<QW?INKP[n][1]-INKP[n-3][1]:0;sign.a=(sign.a||0)+((d*.5)-(sign.a||0))*.08;
-  qx.save();qx.translate(x,y-lift);qx.rotate((12+sign.a+1.5*gust(t,x)+x*.012)*D);qx.scale(.52,.52);qx.drawImage(qi,-70,-440-152,190,600);qx.restore()}
-qi.onload=()=>{qReady=true;draw()};qi.src='img/quill.svg';
+  const f=c*PEN.HZ,i=floor(f)%PEN.M,j=(i+1)%PEN.M,u=f-floor(f),v=PEN.T[i].map((n,k)=>n+(PEN.T[j][k]-n)*u),X=v[0],Y=v[1]-v[2];
+  const tx=v[3]+(s<1?62:104)+3*sin(t*.7),ty=v[4]-292,an=Math.atan2(tx-X,Y-ty)-6.3*D;
+  qx.save();qx.translate(X,Y);qx.rotate(an);qx.scale(.54,.54);qx.drawImage(qi,-70,-592,190,600);qx.restore()}
+qi.onload=()=>{qReady=true;qr.firstElementChild.style.display='none';draw()};qi.src='img/quill.svg';
 
 /* ---------- one clock for everything; it stops off screen, in hidden tabs and on request ---------- */
 let on=!still.matches,t=0,last=0,ready=false;const seen=new Set(),btn=$('#pz');
 const ck=new Map(),T=(c,idle)=>on||t?ck.get(c)||0:idle;
-const draw=()=>{if(ready&&seen.has(kc))kite(t+2);if(seen.has(fc))air(t+2);if(seen.has(bc))book(T(bc,WR*2+.5));if(seen.has(tc))tax(T(tc,TS*5+1));if(seen.has(pc))pay(T(pc,7));if(seen.has(qc)&&qReady)sign(T(qc,QW+.8))};
+const draw=()=>{if(ready&&seen.has(kc))kite(t+2);if(seen.has(fc))air(t+2);if(seen.has(bc))book(T(bc,WR*2+.5));if(seen.has(tc))tax(T(tc,TS*5+1));if(seen.has(pc))pay(T(pc,7));if(seen.has(qr)&&qReady)sign(T(qr,QW+1.5))};
 btn.setAttribute('aria-pressed',!on);let raf=0;const loop=n=>{raf=0;if(!on||document.hidden)return;const d=cl((n-last)/1000,0,.05);last=n;t+=d;for(const c of seen)ck.set(c,(ck.get(c)||0)+d);go();draw()};
 const go=()=>{if(on&&!raf&&!document.hidden&&seen.size)raf=requestAnimationFrame(loop)},start=()=>{last=performance.now();go()};
 const io=new IntersectionObserver(es=>{es.forEach(e=>e.isIntersecting?seen.add(e.target):seen.delete(e.target));draw();start()},{rootMargin:'-40px 0px'});
 const sync=()=>{btn.setAttribute('aria-pressed',!on);draw();start()};
 btn.addEventListener('click',()=>{on=!on;sync()});still.addEventListener('change',()=>{on=!still.matches;sync()});
 document.addEventListener('visibilitychange',start);new ResizeObserver(draw).observe(document.body);
-[fc,bc,tc,pc,qc].forEach(c=>{c.hidden=false;c.nextElementSibling?.matches?.('.still')&&(c.nextElementSibling.style.display='none')});[fc,bc,tc,pc,qc].forEach(c=>io.observe(c));
+[fc,bc,tc,pc,qc].forEach(c=>{c.hidden=false;c.nextElementSibling?.matches?.('.still')&&(c.nextElementSibling.style.display='none')});[fc,bc,tc,pc,qr].forEach(c=>io.observe(c));
 src.onload=()=>{ready=true;kc.hidden=false;$('.kite.still').style.visibility='hidden';io.observe(kc);draw()};src.src='img/feathers.svg';
 document.fonts?.ready.then(draw);
-window.__anim={set:v=>{on=false;t=v;[bc,tc,pc,qc].forEach(c=>ck.set(c,v));draw()}};
+window.__anim={set:v=>{on=false;t=v;[bc,tc,pc,qr].forEach(c=>ck.set(c,v));draw()}};
 }

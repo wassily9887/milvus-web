@@ -49,17 +49,17 @@ header nav{display:flex;gap:26px}header nav a{text-decoration:none;font-size:15p
 </div></header>
 
 <style>
-#uvod{background:var(--deep);color:#fff;position:relative;overflow:hidden;isolation:isolate;padding:18px var(--pad) clamp(40px,5vw,72px)}
+#uvod{background:var(--deep);color:#fff;position:relative;overflow:hidden;isolation:isolate;padding:60px var(--pad) clamp(40px,5vw,72px)}
 .flow{position:absolute;z-index:-1;left:50%;top:-4%;width:max(1500px,100%);transform:translateX(-50%);opacity:.8;-webkit-mask:linear-gradient(#000 38%,#0000 58%);mask:linear-gradient(#000 38%,#0000 58%)}
 .fly{--w:min(1180px,96vw);position:relative;width:var(--w);aspect-ratio:1060/494;margin-left:50%;transform:translateX(-50%);pointer-events:none}
-.fly .kite,#kc{display:block;position:absolute;inset:0;width:100%;height:100%}.air{position:absolute;inset:0;width:100%;height:100%;z-index:-1;-webkit-mask:linear-gradient(#000 42%,#0000 72%);mask:linear-gradient(#000 42%,#0000 72%)}canvas[hidden]{display:none!important}
+.fly .kite,#kc{display:block;position:absolute;inset:0;width:100%;height:100%}#kc{top:-20.243%;height:126.316%}.txt{position:relative;z-index:1}.air{position:absolute;inset:0;width:100%;height:100%;z-index:-1;-webkit-mask:linear-gradient(#000 38%,#0003 66%);mask:linear-gradient(#000 38%,#0003 66%)}canvas[hidden]{display:none!important}
 #pz{position:absolute;right:max(10px,calc(5vw - 14px));top:8px;width:44px;height:44px;border:0;background:none;color:#c3c9d3;cursor:pointer;display:grid;place-items:center;border-radius:8px;opacity:.75}#pz:hover{opacity:1}#pz svg{width:16px}#pz .pl,#pz[aria-pressed=true] .pa{display:none}#pz[aria-pressed=true] .pl{display:block}
 .txt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:min(270px,22vw);align-items:end;margin-top:calc(min(1180px,96vw)*-.168)}
 h1{font-size:clamp(34px,4.1vw,56px)}h1 span{display:block}
 .txt p{font-size:clamp(17px,1.5vw,19px);color:#d8dce3;max-width:31em;margin-bottom:24px}
 .acts{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}.acts .tel{min-height:44px;display:inline-flex;align-items:center;font-weight:500;text-underline-offset:5px;white-space:nowrap}
 @media(max-width:860px){.txt{grid-template-columns:minmax(0,1fr);margin-top:20px;gap:18px}h1{font-size:clamp(38px,7vw,54px)}}
-@media(max-width:600px){#uvod{padding-top:26px}.fly{--w:132vw}.flow{top:0}}
+@media(max-width:600px){#uvod{padding-top:44px}.fly{--w:132vw}.flow{top:0}}
 </style>
 <section id="uvod">
   <canvas id="fc" class="air" aria-hidden="true" hidden></canvas><img class="flow still" src="img/flow.svg" width="1600" height="620" alt="">
@@ -73,10 +73,10 @@ h1{font-size:clamp(34px,4.1vw,56px)}h1 span{display:block}
 </section>
 
 <style>
-.three{display:grid;grid-template-columns:1.2fr 1fr;grid-template-rows:1fr 1fr;gap:16px;margin-top:clamp(28px,4vw,52px)}
+.three{display:grid;grid-template-columns:1.2fr 1fr;grid-template-rows:auto 1fr;gap:16px;margin-top:clamp(28px,4vw,52px)}
 .three article{border-radius:6px;padding:clamp(24px,2.6vw,36px);overflow:hidden;background:var(--leaf);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:12px;align-items:center}
 .three article:first-child{grid-row:span 2;background:var(--deep);color:#fff;display:flex;flex-direction:column;align-items:stretch}.three article:last-child{background:var(--cop);color:#23272f}
-.three article:first-child img,.book{margin:auto 0;padding-top:12px}.book{display:block;width:100%;height:auto;aspect-ratio:524/348;padding:0}.tcv,.pcv,.qcv{display:block;width:100%}.tcv{aspect-ratio:356/250}.pcv{aspect-ratio:380/272}.qcv{aspect-ratio:540/425;max-width:640px;margin-top:4px}
+.three article:first-child img,.book{margin:auto 0;padding-top:12px}.book{display:block;width:100%;height:auto;aspect-ratio:524/348;padding:0}.tcv{display:block;width:100%}.pcv{display:block}#qc{position:absolute;left:0;top:-160px;width:100%;height:calc(100% + 200px);pointer-events:none}#qr{grid-column:1/-1;height:clamp(150px,29vw,350px)}#qr .quill{height:100%;width:auto}.tcv{aspect-ratio:356/250}.pcv{position:absolute;left:-150px;top:-20px;width:calc(100% + 150px + max(18px,5vw));height:calc(100% + 32px);pointer-events:none;-webkit-mask:linear-gradient(90deg,#0000,#000 150px,#000 calc(100% - 50px),#0000);mask:linear-gradient(90deg,#0000,#000 150px,#000 calc(100% - 50px),#0000)}.three article:last-child{position:relative;z-index:2;overflow:visible;display:block;min-height:clamp(330px,30vw,390px)}.three article:last-child>div{position:relative;z-index:1}.three article:last-child li{max-width:none}
 .three h3{font-size:clamp(28px,3vw,42px);margin-bottom:14px}.three li{max-width:24em}.three li+li{margin-top:8px}.three img{display:block;width:100%;height:auto}
 .three article:not(:first-child)>div{align-self:start}
 .also{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;margin-top:28px}.also li{border-top:1.5px solid var(--ink);padding:18px 0;font:500 clamp(19px,2vw,25px)/1.3 "Source Serif 4",Georgia,serif}
@@ -94,16 +94,16 @@ h1{font-size:clamp(34px,4.1vw,56px)}h1 span{display:block}
 </div></section>
 
 <style>
-#preco{background:var(--leaf);overflow:hidden}
+#preco{background:var(--leaf);position:relative;z-index:1}#preco .in{position:relative}#preco li,#preco .calm,#preco h2{text-shadow:0 0 3px var(--leaf),0 0 6px var(--leaf),0 0 10px var(--leaf),0 0 14px var(--leaf)}
 #preco .in{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,4vw,64px);align-items:center}
 #preco .calm{font-size:clamp(18px,1.7vw,21px);max-width:22em;margin-top:20px}
 .quill{display:block;width:150px;height:auto}
 #preco li{padding:24px 0;border-bottom:1.5px solid #373d47;font:500 clamp(21px,2.2vw,29px)/1.25 "Source Serif 4",Georgia,serif}#preco li:first-child{padding-top:4px}
 @media(max-width:860px){#preco .in{grid-template-columns:minmax(0,1fr)}}
 </style>
-<section class="band" id="preco"><div class="in">
-  <div><h2 data-i="pH">Prečo Milvus?</h2><p class="calm" data-i="calm">S nami máte vo financiách jasno a v podnikaní viac pokoja.</p><canvas id="qc" class="qcv" role="img" aria-label="Milvus" hidden></canvas><img class="quill still" src="img/quill.svg" width="190" height="600" alt=""></div>
-    <ul><li data-i="p1">Profesionálny a zodpovedný prístup</li><li data-i="p2">Dôraz na presnosť a spoľahlivosť</li><li data-i="p3">Diskrétnosť a ochrana vašich údajov</li><li data-i="p4">Osobný prístup ku každému klientovi</li></ul>
+<section class="band" id="preco"><canvas id="qc" role="img" aria-label="Milvus" hidden></canvas><div class="in">
+  <div><h2 data-i="pH">Prečo Milvus?</h2><p class="calm" data-i="calm">S nami máte vo financiách jasno a v podnikaní viac pokoja.</p></div>
+    <ul><li data-i="p1">Profesionálny a zodpovedný prístup</li><li data-i="p2">Dôraz na presnosť a spoľahlivosť</li><li data-i="p3">Diskrétnosť a ochrana vašich údajov</li><li data-i="p4">Osobný prístup ku každému klientovi</li></ul><div id="qr"><img class="quill still" src="img/quill.svg" width="190" height="600" alt=""></div>
 </div></section>
 
 <style>
