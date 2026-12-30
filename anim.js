@@ -119,10 +119,6 @@ const tc=$('#tc'),tx=tc.getContext('2d'),SL='#373d47',DG='#94783f';
 const DG10=[[.5,0,.776,0,1,.224,1,.5,1,.776,.776,1,.5,1,.224,1,0,.776,0,.5,0,.224,.224,0,.5,0],[.2,.21,.33,.17,.5,.08,.56,0,.56,.17,.56,.33,.56,.5,.56,.67,.56,.83,.56,1,.56,1,.56,1,.56,1],[.05,.28,.05,.1,.24,0,.5,0,.78,0,.95,.13,.95,.3,.95,.52,.35,.72,.03,1,.35,1,.65,1,1,1],[.06,.17,.16,.05,.32,0,.5,0,1.02,0,1.02,.47,.42,.47,1.12,.47,1.12,1,.48,1,.27,1,.1,.93,.02,.8],[.76,1,.76,.67,.76,.33,.76,0,.5,.24,.25,.48,0,.72,.33,.72,.67,.72,1,.72,1,.72,1,.72,1,.72],[.9,0,.65,0,.4,0,.17,0,.14,.15,.11,.3,.08,.45,.4,.3,.98,.36,.98,.67,.98,1.05,.3,1.1,.02,.85],[.8,0,.4,.15,.03,.4,.03,.68,.03,.9,.25,1,.5,1,.8,1,.97,.87,.97,.68,.97,.35,.2,.3,.05,.6],[0,0,.33,0,.67,0,1,0,.75,.3,.5,.62,.4,1,.4,1,.4,1,.4,1,.4,1,.4,1,.4,1],[.5,.46,1.1,.36,.98,0,.5,0,.02,0,-.1,.36,.5,.46,1.18,.58,1.1,1,.5,1,-.1,1,-.18,.58,.5,.46],[.2,1,.6,.85,.97,.6,.97,.32,.97,.1,.75,0,.5,0,.2,0,.03,.13,.03,.32,.03,.65,.8,.7,.95,.4]];
 // Slovak rates in force for 2026 and 2027; the transaction tax ends on 1 January 2028. Review every January.
 const TAX=[[.4,0],[5,1],[10,2],[19,3],[21,4],[23,5],[24,6],[25,7],[30,7],[35,7]].filter(x=>x[0]!=.4||new Date()<new Date(2028,0,1));
-const TL={sk:['Daň z finančných transakcií','Znížená sadzba DPH','Daň z príjmov firiem do 100 000 €','Znížená DPH a daň z príjmov osôb','Daň z príjmov firiem','Základná sadzba DPH','Daň z príjmov firiem nad 5 mil. €','Daň z príjmov osôb, vyššie pásmo'],
-hu:['Pénzügyi tranzakciós adó','Kedvezményes áfa','Társasági adó 100 000 €-ig','Kedvezményes áfa és személyi jövedelemadó','Társasági adó','Általános áfakulcs','Társasági adó 5 millió € felett','Személyi jövedelemadó, magasabb sáv'],
-de:['Finanztransaktionssteuer','Ermäßigte MwSt.','Körperschaftsteuer bis 100.000 €','Ermäßigte MwSt. und Einkommensteuer','Körperschaftsteuer','MwSt.-Normalsatz','Körperschaftsteuer über 5 Mio. €','Einkommensteuer, höhere Stufe'],
-en:['Financial transaction tax','Reduced VAT','Corporate income tax up to €100,000','Reduced VAT and personal income tax','Corporate income tax','Standard VAT','Corporate income tax above €5m','Personal income tax, higher band']};
 const TS=3.4,TM=1.25;
 function glyph(p,x,y,w,h,al){ // engrave a numeral: parallel lines, swelling on the down strokes
   const P=[];for(let c=0;c<4;c++)for(let i=c?1:0;i<=14;i++){const u=i/14,v=1-u,k=c*6,q=(o)=>v*v*v*p[k+o]+3*v*v*u*p[k+2+o]+3*v*u*u*p[k+4+o]+u*u*u*p[k+6+o];P.push([x+q(0)*w,y+q(1)*h])}
@@ -147,11 +143,7 @@ function tax(t){
   tx.save();tx.rotate(-52*D);tx.beginPath();for(let j=0;j<12;j++)for(let n=0;n<=70;n++){const u=n/70,o=7.6*pow(max(0,sin(PI*u)),.16)*sin(2*PI*(u*3.5)+2*PI*j/12+t*1.1);n?tx.lineTo(-L+2*L*u,o):tx.moveTo(-L,0)}tx.strokeStyle=DG;tx.lineWidth=.7;tx.stroke();
   for(const g of[1,-1]){tx.beginPath();for(let n=0;n<=40;n++){const u=n/40;tx.lineTo(-L+2*L*u,g*9.2*pow(max(0,sin(PI*u)),.16))}tx.lineWidth=1.5;tx.stroke()}tx.restore();
   const br=1+.03*sin(t*1.3);for(const g of[1,-1]){const X=g*-43,Y=g*-38;rosette(X,Y,20*br,31,16,6,SL,.65,g*t*.7);rosette(X,Y,14*br,19,20,4,DG,.75,-g*t*.9);for(const[R,l]of[[33,1.5],[12.500,1.4]]){tx.beginPath();tx.arc(X,Y,R,0,7);tx.strokeStyle=SL;tx.lineWidth=l;tx.stroke()}}
-  tx.restore();
-  // what the rate is for
-  const lab=TL[document.documentElement.lang]||TL.sk,cap=(z,al)=>{if(al<=0)return;tx.globalAlpha=al;tx.fillStyle='#23272f';tx.textAlign='center';tx.font='500 20px Inter,sans-serif';const L=[''];for(const q of z.split(' ')){const n=(L.at(-1)+' '+q).trim();tx.measureText(n).width>336?L.push(q):L[L.length-1]=n}L.forEach((q,i)=>tx.fillText(q,178,214+i*25));tx.globalAlpha=1};
-  if(a[1]==b[1])cap(lab[a[1]],1);else{cap(lab[a[1]],1-m*2.4);cap(lab[b[1]],m*2.4-1.4)}
-  tx.beginPath();tx.moveTo(18,186);tx.lineTo(338,186);tx.strokeStyle='#373d4744';tx.lineWidth=1;tx.stroke();tx.beginPath();tx.moveTo(18,186);const p0=(i%N+cl(c/TS))/N;tx.lineTo(18+320*p0,186);tx.strokeStyle=DG;tx.lineWidth=2;tx.stroke()}
+  tx.restore();}
 
 /* ---------- the quill signs: Milvus ---------- */
 const sine=u=>.5-.5*cos(PI*cl(u)),span=(u,a,b)=>sine((u-a)/(b-a));
@@ -186,18 +178,51 @@ function sign(t){
   qx.save();qx.translate(X,Y);qx.rotate(an);qx.scale(.54,.54);qx.drawImage(qi,-70,-592,190,600);qx.restore()}
 qi.onload=()=>{qReady=true;qr.firstElementChild.style.display='none';draw()};qi.src='img/quill.svg';
 
+
+/* ---------- payroll: coins pile up in stop motion, hop off to a corner, and a new pile begins ---------- */
+const cc=$('#cc'),cx=cc.getContext('2d'),ci=cc.nextElementSibling,CK='#2b303a',FP=1/9,CO=[[-4,78],[-122,104],[112,108]],CI=9,CH=16,CL=7,luck=Math.random;
+let cz=0,cs=[],cf='';
+function mint(z,top){ // one engraved coin, drawn once and then moved about like a cut-out
+  const c=document.createElement('canvas'),g=c.getContext('2d'),R=66,q=.34,h=17;c.width=Math.ceil(140*z);c.height=Math.ceil(70*z);g.setTransform(z,0,0,z,70*z,26*z);g.lineCap=g.lineJoin='round';g.strokeStyle=CK;g.fillStyle='#c0a56f';
+  g.beginPath();g.ellipse(0,0,R,R*q,0,0,PI);g.lineTo(-R,h);g.ellipse(0,h,R,R*q,0,PI,0,true);g.closePath();g.fill();g.lineWidth=1.3;g.stroke();
+  const v=a=>{const x=R*cos(a),y=R*q*sin(a);g.moveTo(x,y+2);g.lineTo(x,y+h-2)};g.beginPath();for(let i=1;i<64;i++)if(i<40||i%2)v(PI*i/64);g.lineWidth=.8;g.stroke();g.beginPath();for(let i=4;i<44;i++)v(PI*i/160);g.lineWidth=.7;g.stroke();
+  g.beginPath();g.ellipse(0,0,R,R*q,0,0,7);g.fillStyle=top?'#f0e4c8':'#c0a56f';g.fill();g.lineWidth=1.3;g.stroke();
+  if(top){g.beginPath();g.ellipse(0,0,R*.9,R*.9*q,0,0,7);g.lineWidth=.8;g.stroke();g.lineWidth=.6;for(const[A,B,n,k]of[[.52,.86,14,7],[.2,.5,9,6]]){g.beginPath();for(let j=0;j<k;j++)for(let i=0;i<=220;i++){const a=2*PI*i/220,r=R*((A+B)/2+(B-A)/2*sin(n*a+2*PI*j/k)*(.75+.25*cos(2*n*a)));g[i?'lineTo':'moveTo'](r*cos(a),r*sin(a)*q)}g.stroke()}}
+  return c}
+const rounds=[];let corner=-1;
+function round(){ // a new pile: how many coins, where, in which order and to which corner, all by chance
+  const n=rounds.length?[2+floor(luck()*8),1+floor(luck()*7),1+floor(luck()*7)]:[9,5,6],left=[...n],H=[0,0,0],C=[],pick=()=>{let k;do k=floor(luck()*3);while(!left[k]);return k};let f=3;
+  while(sum(left)){const p=pick();left[p]--;C.push({p,k:H[p]++,j:luck()*8-4,a:f});f+=luck()<.25?3:luck()<.3?1:2}
+  f+=CH;const full=f-4;let o;do o=floor(luck()*3);while(o==corner);corner=o;
+  while(sum(H)){let p;do p=floor(luck()*3);while(!H[p]);const c=C.find(c=>c.p==p&&c.k==H[p]-1);H[p]--;c.b=f;c.r=(luck()-.5)*.5;f+=luck()<.4?2:1}
+  const at=rounds.length?rounds.at(-1).at+rounds.at(-1).len:0;rounds.push({at,len:f+CL+5,C,o,full});if(rounds.length>4)rounds.shift()}
+function coins(t){
+  const[r,w,h]=fit(cc,2);if(!w)return;const b=ci.getBoundingClientRect(),a=cc.getBoundingClientRect(),s=b.width/380;if(!s)return;
+  if(!rounds.length)round();
+  if(t==null)t=rounds[0].full*FP;
+  const f=floor(t/FP),key=[f,cc.width,cc.height,s].join();if(key==cf)return;cf=key;
+  if(cz!=s*r){cz=s*r;cs=[mint(cz,0),mint(cz,1)]}
+  while(rounds.at(-1).at+rounds.at(-1).len<=f)round();
+  const R=rounds.find(q=>f<q.at+q.len),n=max(0,f-R.at),x0=b.left-a.left+194*s,y0=b.top-a.top+86*s;
+  // the corners, in the drawing's own units, far enough out for a coin to disappear
+  const E=[[(w-x0)/s+80,-y0/s-60],[(w-x0)/s+80,(h-y0)/s+50],[-x0/s-80,(h-y0)/s+50]][!R.o&&b.left-a.left<w*.25?1:R.o];
+  cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cc.width,cc.height);
+  const put=(x,y,top,an)=>{cx.setTransform(cos(an)*r,sin(an)*r,-sin(an)*r,cos(an)*r,(x0+x*s)*r,(y0+y*s)*r);cx.drawImage(cs[top],-70*s,-26*s,cs[top].width/r,cs[top].height/r)};
+  const down=R.C.filter(c=>c.a<=n&&n<c.b);
+  for(let p=0;p<3;p++){const P=down.filter(c=>c.p==p).sort((a,b)=>a.k-b.k);P.forEach(c=>{const d=n-c.a,top=!P.some(o=>o.k==c.k+1&&n-o.a>1);put(CO[p][0]+c.j+(d?0:3),CO[p][1]-c.k*17-(d>1?0:d?8:30),+top,d?0:.06)})}
+  for(const c of R.C){const u=(n-c.b+1)/CL;if(u<=0||u>1)continue;const X=CO[c.p][0]+c.j,Y=CO[c.p][1]-c.k*17,e=u*u*.6+u*.4;put(X+(E[0]-X)*e,Y+(E[1]-Y)*e-46*sin(PI*u),1,c.r*u)}}
 /* ---------- one clock for everything; it stops off screen, in hidden tabs and on request ---------- */
 let on=!still.matches,t=0,last=0,ready=false;const seen=new Set(),btn=$('#pz');
 const ck=new Map(),T=(c,idle)=>on||t?ck.get(c)||0:idle;
-const draw=()=>{if(ready&&seen.has(kc))kite(t+2);if(seen.has(fc))air(t+2);if(seen.has(bc))book(T(bc,WR*2+.5));if(seen.has(tc))tax(T(tc,TS*5+1));if(seen.has(qr)&&qReady)sign(T(qr,QW+1.5))};
+const draw=()=>{if(ready&&seen.has(kc))kite(t+2);if(seen.has(fc))air(t+2);if(seen.has(bc))book(T(bc,WR*2+.5));if(seen.has(tc))tax(T(tc,TS*5+1));if(seen.has(cc))coins(T(cc,null));if(seen.has(qr)&&qReady)sign(T(qr,QW+1.5))};
 btn.setAttribute('aria-pressed',!on);let raf=0;const loop=n=>{raf=0;if(!on||document.hidden)return;const d=cl((n-last)/1000,0,.05);last=n;t+=d;for(const c of seen)ck.set(c,(ck.get(c)||0)+d);go();draw()};
 const go=()=>{if(on&&!raf&&!document.hidden&&seen.size)raf=requestAnimationFrame(loop)},start=()=>{last=performance.now();go()};
 const io=new IntersectionObserver(es=>{es.forEach(e=>e.isIntersecting?seen.add(e.target):seen.delete(e.target));draw();start()},{rootMargin:'-40px 0px'});
 const sync=()=>{btn.setAttribute('aria-pressed',!on);draw();start()};
 btn.addEventListener('click',()=>{on=!on;sync()});still.addEventListener('change',()=>{on=!still.matches;sync()});
 document.addEventListener('visibilitychange',start);new ResizeObserver(draw).observe(document.body);
-[fc,bc,tc,qc].forEach(c=>{c.hidden=false;c.nextElementSibling?.matches?.('.still')&&(c.nextElementSibling.style.display='none')});[fc,bc,tc,qr].forEach(c=>io.observe(c));
+[fc,bc,tc,qc,cc].forEach(c=>{c.hidden=false;c.nextElementSibling?.matches?.('.still')&&(c.nextElementSibling.style[c==cc?'visibility':'display']=c==cc?'hidden':'none')});[fc,bc,tc,qr,cc].forEach(c=>io.observe(c));
 src.onload=()=>{ready=true;kc.hidden=false;$('.kite.still').style.visibility='hidden';io.observe(kc);draw()};src.src='img/feathers.svg';
 document.fonts?.ready.then(draw);
-window.__anim={set:v=>{on=false;t=v;[bc,tc,qr].forEach(c=>ck.set(c,v));draw()}};
+window.__anim={set:v=>{on=false;t=v;[bc,tc,qr,cc].forEach(c=>ck.set(c,v));draw()}};
 }
