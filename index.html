@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Milvus účtovníctvo</title>
-<meta name="claude:search" content="Website of the accounting firm MILVUS s. r. o.: bookkeeping, taxes and payroll for sole traders and companies. Visitors read the services and put together an enquiry by e-mail or phone. Animated banknote-style line engravings: a bird of prey in flight, a ledger that fills and turns its pages, morphing tax rates, hands paying in coins and a quill signing the name, in slate grey and gold, Slovak by default, switchable to Hungarian, German and English.">
+<meta name="claude:search" content="Website of the accounting firm MILVUS s. r. o.: bookkeeping, taxes and payroll for sole traders and companies. Visitors read the services and put together an enquiry by e-mail or phone. Animated banknote-style line engravings: a bird of prey in flight, a ledger that fills and turns its pages, morphing tax rates and a quill signing the name, in slate grey and gold, Slovak by default, switchable to Hungarian, German and English.">
 <meta name="description" content="Účtovné, daňové a mzdové služby pre živnostníkov, podnikateľov a obchodné spoločnosti. MILVUS s. r. o., +421 901 757 127.">
 <meta property="og:title" content="MILVUS s. r. o. – účtovníctvo, dane, mzdy">
 <meta property="og:locale" content="sk_SK">
@@ -73,10 +73,10 @@ h1{font-size:clamp(34px,4.1vw,56px)}h1 span{display:block}
 </section>
 
 <style>
-.three{display:grid;grid-template-columns:1.2fr 1fr;grid-template-rows:auto 1fr;gap:16px;margin-top:clamp(28px,4vw,52px)}
+.three{display:grid;grid-template-columns:1.2fr 1fr;grid-template-rows:1fr 1fr;gap:16px;margin-top:clamp(28px,4vw,52px)}
 .three article{border-radius:6px;padding:clamp(24px,2.6vw,36px);overflow:hidden;background:var(--leaf);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:12px;align-items:center}
 .three article:first-child{grid-row:span 2;background:var(--deep);color:#fff;display:flex;flex-direction:column;align-items:stretch}.three article:last-child{background:var(--cop);color:#23272f}
-.three article:first-child img,.book{margin:auto 0;padding-top:12px}.book{display:block;width:100%;height:auto;aspect-ratio:524/348;padding:0}.tcv{display:block;width:100%}.pcv{display:block}#qc{position:absolute;left:0;top:-160px;width:100%;height:calc(100% + 200px);pointer-events:none}#qr{grid-column:1/-1;height:clamp(150px,29vw,350px)}#qr .quill{height:100%;width:auto}.tcv{aspect-ratio:356/250}.pcv{position:absolute;left:-150px;top:-20px;width:calc(100% + 150px + max(18px,5vw));height:calc(100% + 32px);pointer-events:none;-webkit-mask:linear-gradient(90deg,#0000,#000 150px,#000 calc(100% - 50px),#0000);mask:linear-gradient(90deg,#0000,#000 150px,#000 calc(100% - 50px),#0000)}.three article:last-child{position:relative;z-index:2;overflow:visible;display:block;min-height:clamp(330px,30vw,390px)}.three article:last-child>div{position:relative;z-index:1}.three article:last-child li{max-width:none}
+.three article:first-child img,.book{margin:auto 0;padding-top:12px}.book{display:block;width:100%;height:auto;aspect-ratio:524/348;padding:0}.tcv{display:block;width:100%}#qc{position:absolute;left:0;top:-160px;width:100%;height:calc(100% + 200px);pointer-events:none}#qr{grid-column:1/-1;height:clamp(150px,29vw,350px)}#qr .quill{height:100%;width:auto}.tcv{aspect-ratio:356/250}
 .three h3{font-size:clamp(28px,3vw,42px);margin-bottom:14px}.three li{max-width:24em}.three li+li{margin-top:8px}.three img{display:block;width:100%;height:auto}
 .three article:not(:first-child)>div{align-self:start}
 .also{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;margin-top:28px}.also li{border-top:1.5px solid var(--ink);padding:18px 0;font:500 clamp(19px,2vw,25px)/1.3 "Source Serif 4",Georgia,serif}
@@ -88,7 +88,7 @@ h1{font-size:clamp(34px,4.1vw,56px)}h1 span{display:block}
   <div class="three">
     <article><div><h3 data-i="s1">Účtovníctvo</h3><ul><li data-i="s1a">Kompletné vedenie jednoduchého a podvojného účtovníctva</li></ul></div><canvas id="bc" class="book" aria-hidden="true" hidden></canvas><img class="still" src="img/ledger.svg" width="524" height="300" alt=""></article>
     <article><div><h3 data-i="s2">Dane</h3><ul><li data-i="s2a">Vypracovanie daňových priznaní</li><li data-i="s2b">Daňové a účtovné poradenstvo</li></ul></div><canvas id="tc" class="tcv" aria-hidden="true" hidden></canvas><img class="still" src="img/percent.svg" width="356" height="274" alt=""></article>
-    <article><div><h3 data-i="s3">Mzdy</h3><ul><li data-i="s3a">Spracovanie miezd a personálnej agendy</li></ul></div><canvas id="pc" class="pcv" aria-hidden="true" hidden></canvas><img class="still" src="img/coins.svg" width="380" height="238" alt=""></article>
+    <article><div><h3 data-i="s3">Mzdy</h3><ul><li data-i="s3a">Spracovanie miezd a personálnej agendy</li></ul></div><img src="img/coins.svg" width="380" height="238" alt=""></article>
   </div>
   <ul class="also"><li data-i="s4">Komunikácia s úradmi a zastupovanie podľa dohody</li><li data-i="s5">Individuálne riešenia podľa potrieb klienta</li></ul>
 </div></section>

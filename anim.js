@@ -15,10 +15,9 @@ function raster(s){ // redraw the sprite sheet only when the size really changes
   if(atlas&&abs(as-s)<.02)return;as=s;atlas=document.createElement('canvas');atlas.width=Math.ceil(A.w*s);atlas.height=Math.ceil(A.h*s);atlas.getContext('2d').drawImage(src,0,0,A.w*s,A.h*s)}
 const spr=(f,ang,tw)=>{kx.save();kx.translate(f.x,f.y);kx.rotate(-ang*D);kx.scale(tw,1);kx.drawImage(atlas,f.cx*as,f.cy*as,f.w*as,f.h*as,-f.ox,-f.oy,f.w,f.h);kx.restore()};
 const cell=c=>kx.drawImage(atlas,c[0]*as,c[1]*as,c[2]*as,c[3]*as,-c[4],-c[5],c[2],c[3]);
-// Wing beat with depth: seen from above and a little behind, so a raised wing gets shorter and climbs the screen.
-const TILT=.37,OM=2*PI/2.9;
-function beat(t){const ph=t*OM,e=cl(.5+.95*sin(t*2*PI/18.5+.9)),E=.2+.8*e*e*(3-2*e); // a run of strong beats, then a long glide
-  return{E,th:(4+E*23*sin(ph+.32*sin(ph)))*D,fi:-15*E*cos(ph)*D,fold:E*max(0,cos(ph)),down:E*max(0,-cos(ph)),rise:E*sin(ph+.25)}}
+// One slow, shallow wing beat with a little depth: the bird mostly glides.
+const TILT=.37,OM=2*PI/6;
+function beat(t){const ph=t*OM,E=.32;return{E,th:(3+9*sin(ph))*D,fi:-4*cos(ph)*D,fold:.22*(.5+.5*cos(ph)),down:.22*(.5-.5*cos(ph)),rise:.3*sin(ph)}}
 function wing(m,t,B){
   const W=x=>gust(t,m*x),A1=()=>{kx.translate(8,-52);kx.transform(cos(B.th),-TILT*sin(B.th),0,1,0,0);kx.translate(-8,52)};
   kx.save();kx.scale(m,1);kx.translate(8,-52);kx.rotate((-1.2+2.2*B.fold+.4*W(120))*D);kx.translate(-8,52);
@@ -26,31 +25,31 @@ function wing(m,t,B){
   const be=B.th+B.fi,hand=()=>{kx.translate(8+188*cos(B.th),-116-TILT*188*sin(B.th));kx.transform(cos(be),-TILT*sin(be),0,1,0,0);kx.rotate((6.5*B.fold-1.5*B.down+.5*W(300))*D);kx.translate(-196,116)};
   const open=1+.05*B.down-.13*B.fold;
   kx.save();hand();
-  prim.forEach((f,k)=>{const n=k/9,g=W(260+k*22);spr(f,24+(f.a-24)*open+(.9+2.2*n)*g+(.4+.8*n)*sin(t*(3.1+n*.8)+k*1.7)+3.2*n*B.down,1-.16*n*B.fold-.06*n*(.5+.5*sin(t*1.3+k*.9)))});
+  prim.forEach((f,k)=>{const n=k/9,g=W(260+k*22);spr(f,24+(f.a-24)*open+(.5+1.1*n)*g+.25*n*sin(t*1.4+k*.9)+3.2*n*B.down,1-.16*n*B.fold-.06*n*(.5+.5*sin(t*1.3+k*.9)))});
   kx.restore();
-  kx.save();A1();sec.forEach((f,k)=>spr(f,f.a+1.4*W(f.x+60)+.5*sin(t*2.6+k*1.25)+2.4*B.fold-1.6*B.down,1-.1*B.fold-.04*(.5+.5*sin(t*1.5+k*.8))));kx.restore();
+  kx.save();A1();sec.forEach((f,k)=>spr(f,f.a+.7*W(f.x+60)+2.4*B.fold-1.6*B.down,1-.1*B.fold-.04*(.5+.5*sin(t*1.5+k*.8))));kx.restore();
   const on=(o,fn)=>{kx.save();o?hand():A1();fn();kx.restore()};
   // coverts row by row, so that every upper row lies over the whole row below it
-  for(const[i0,i1]of[[0,15],[15,32],[32,51]])for(const o of[true,false])on(o,()=>{for(let k=i0;k<i1;k++){const f=cov[k];if((f.x>196)==o)spr(f,f.a+1.1*W(f.x+30)+.7*sin(t*2.2+k*2.1)+1.4*B.fold,1)}});
+  for(const[i0,i1]of[[0,15],[15,32],[32,51]])for(const o of[true,false])on(o,()=>{for(let k=i0;k<i1;k++){const f=cov[k];if((f.x>196)==o)spr(f,f.a+.5*W(f.x+30)+1.4*B.fold,1)}});
   const c=A.panel;for(const o of[true,false])on(o,()=>{const cut=o?196:0,wd=o?c[2]-196:196;kx.drawImage(atlas,(c[0]+cut)*as,c[1]*as,wd*as,c[3]*as,cut-(o?.4:0),-c[5],wd+.4,c[3])});
-  kx.save();A1();scap.forEach((f,k)=>spr(f,f.a+.8*gust(t,m*f.x)+.6*sin(t*1.9+k*1.9+m)+1.2*B.fold,1));kx.restore();
+  kx.save();A1();scap.forEach((f,k)=>spr(f,f.a+.4*gust(t,m*f.x)+1.2*B.fold,1));kx.restore();
   kx.restore()}
 function kite(t){
   const[r,w]=fit(kc,2),s=w/1060*r;if(!s)return;raster(s);const B=beat(t);
   kx.setTransform(1,0,0,1,0,0);kx.clearRect(0,0,kc.width,kc.height);kx.imageSmoothingQuality='high';
   // the body sinks as the wings go up and is lifted by every down stroke
-  const z=1-.012*B.rise;kx.setTransform(s*z,0,0,s*z,(530+10*sin(t*.42))*s,(304+7*sin(t*.84+.5)+11*B.rise)*s);kx.rotate((1.4*sin(t*.42+1.1)+.3*gust(t,0))*D);
-  const steer=2.6*sin(t*.42+.4),fan=1+.05*sin(t*.84)+.03*B.down-.1*B.fold;
-  tail.forEach((f,k)=>{for(const m of[1,-1]){kx.save();kx.scale(m,1);const n=f.a/21;spr(f,f.a*fan+m*steer*(.35+.65*n)+(.5+1.1*n)*gust(t+.6,m*(40+f.a*5))+.5*n*sin(t*2.8+k*1.4+m),1);kx.restore()}});
+  const z=1-.012*B.rise;kx.setTransform(s*z,0,0,s*z,(530+10*sin(t*.42))*s,(304+7*sin(t*.84+.5)+11*B.rise)*s);kx.rotate((.8*sin(t*.42+1.1))*D);
+  const steer=1.4*sin(t*.42+.4),fan=1+.05*sin(t*.84)+.03*B.down-.1*B.fold;
+  tail.forEach((f,k)=>{for(const m of[1,-1]){kx.save();kx.scale(m,1);const n=f.a/21;spr(f,f.a*fan+m*steer*(.35+.65*n)+(.3+.6*n)*gust(t+.6,m*(40+f.a*5)),1);kx.restore()}});
   wing(1,t,B);wing(-1,t,B);cell(A.body)}
 
 /* ---------- the land and the air stream down, so the bird travels up ---------- */
 const fc=$('#fc'),fx=fc.getContext('2d');
-const rnd=(n=>()=>(n=(n*16807)%2147483647)/2147483647)(77),wisps=Array.from({length:26},()=>({x:rnd(),y:rnd(),l:.12+rnd()*.22,v:.75+rnd()*.7,o:.12+rnd()*.26,p:rnd()*6}));
+const rnd=(n=>()=>(n=(n*16807)%2147483647)/2147483647)(77),wisps=Array.from({length:12},()=>({x:rnd(),y:rnd(),l:.12+rnd()*.22,v:.75+rnd()*.7,o:.12+rnd()*.26,p:rnd()*6}));
 const land=(x,n)=>30*sin(x*.0042+n*.071)+22*sin(x*.0083-n*.047+1.7)+46*sin(n*.113+x*.0016)+13*sin(x*.017+n*.031);
 function air(t){
   const[r,w,h]=fit(fc,1.5);if(!w)return;fx.setTransform(r,0,0,r,0,0);fx.clearRect(0,0,w,h);
-  const k=w<620?.62:1,go=(t*46-7*beat(t).E*sin(t*OM))*k; // a small surge with every beat
+  const k=w<620?.62:1,go=t*34*k;
   // contour lines of the ground far below: each keeps its shape as it passes
   const gap=13*k,n0=floor((-130*k-go)/gap),n1=Math.ceil((h+130*k-go)/gap);fx.lineWidth=.75;
   for(let n=n0;n<=n1;n++){const y0=n*gap+go;fx.beginPath();for(let x=-10;x<=w+24;x+=24*k){const y=y0+land(x/k,n)*k;x<0?fx.moveTo(x,y):fx.lineTo(x,y)}
@@ -154,40 +153,8 @@ function tax(t){
   if(a[1]==b[1])cap(lab[a[1]],1);else{cap(lab[a[1]],1-m*2.4);cap(lab[b[1]],m*2.4-1.4)}
   tx.beginPath();tx.moveTo(18,186);tx.lineTo(338,186);tx.strokeStyle='#373d4744';tx.lineWidth=1;tx.stroke();tx.beginPath();tx.moveTo(18,186);const p0=(i%N+cl(c/TS))/N;tx.lineTo(18+320*p0,186);tx.strokeStyle=DG;tx.lineWidth=2;tx.stroke()}
 
-/* ---------- payroll: one hand counts the coins out, another takes them ---------- */
-// The hands were modelled in 3D and engraved from their own light; seven frames open and close the fingers.
-const pc=$('#pc'),px=pc.getContext('2d'),DK='#2b303a',CO='#c0a56f',HI='#f0e4c8',RC=32,CH=11;
-const pic=n=>{const i=new Image();i.onload=()=>draw();i.src=`img/${n}.webp`;return i},HP={coin:{arm:null,hand:null,top:12,h:544},stack:{arm:null,hand:null,top:11,h:560}};
-const TOPR=(()=>{const p=new Path2D();for(const[a,b,n,k]of[[18.5,27.5,14,6],[6.5,16,9,5]])for(let j=0;j<k;j++)for(let i=0;i<=120;i++){const u=2*PI*i/120,q=(a+b)/2+(b-a)/2*sin(n*u+2*PI*j/k);p[i?'lineTo':'moveTo'](q*cos(u),q*sin(u)*.32)}return p})();
-function coin(x,y,top){const R=RC,k=.32,h=CH;px.save();px.translate(x,y);px.beginPath();px.ellipse(0,0,R,R*k,0,0,PI);px.lineTo(-R,h);px.ellipse(0,h,R,R*k,0,PI,0,true);px.closePath();px.fillStyle=CO;px.fill();px.strokeStyle=DK;px.lineWidth=1.1;px.stroke();
-  px.beginPath();for(let i=1;i<56;i++){const a=PI*i/56;if(a>PI*.6&&i%2)continue;const X=R*cos(a),Y=R*k*sin(a);px.moveTo(X,Y+1.6);px.lineTo(X,Y+h-1.6);if(a<PI*.28){px.moveTo(R*cos(a+.025),Y+1.6);px.lineTo(R*cos(a+.025),Y+h-1.6)}}px.lineWidth=.6;px.stroke();
-  px.beginPath();px.ellipse(0,0,R,R*k,0,0,7);px.fillStyle=top?HI:CO;px.fill();px.lineWidth=1.1;px.stroke();if(top){px.lineWidth=.45;px.stroke(TOPR);px.beginPath();px.ellipse(0,0,R*.91,R*.91*k,0,0,7);px.lineWidth=.7;px.stroke()}px.restore()}
-// draw a hand with its grip at the origin; front = only what passes before the coins
-function hand(g,o,front){const p=HP[g];if(!p.hand.complete||!p.arm.complete||!p.hand.naturalWidth)return;const i=Math.round(cl(o)*6),y=-p.top*16,h=p.h/2;
-  if(!front)px.drawImage(p.arm,-464,y,248,h);px.drawImage(p.hand,front?688:0,i*p.h,688,p.h,-216.4,y,344,h)}
-const sine=u=>.5-.5*cos(PI*cl(u)),span=(u,a,b)=>sine((u-a)/(b-a));
-const CT=2.7,NC=5,PCY=CT*NC+8.4;
-function pay(t){
-  if(!HP.coin.arm)for(const g in HP){HP[g].arm=pic(g+'-arm');HP[g].hand=pic(g+'-hand')}
-  const[r,w,h]=fit(pc,2);if(!w)return;const box=pc.parentElement,bw=box.clientWidth,ox=-pc.offsetLeft,oy=-pc.offsetTop,s=cl(bw/520,.66,1.12),X=ox+bw*(bw<420?.56:.6),Y=oy+box.clientHeight-46*s;
-  px.setTransform(1,0,0,1,0,0);px.clearRect(0,0,pc.width,pc.height);px.setTransform(r*s,0,0,r*s,X*r,Y*r);px.lineCap=px.lineJoin='round';px.imageSmoothingQuality='high';
-  px.beginPath();const lw=min(210,(bw*.36)/s);for(let i=0;i<8;i++){const y=4+i*i*.5+i*2.4;px.moveTo(-lw+i*11,y);px.lineTo(lw-i*11,y)}px.strokeStyle='#2b303a5c';px.lineWidth=.8;px.stroke();
-  const c=t%PCY,n=min(NC,floor(c/CT)),g=c-CT*NC,top=k=>-CH*(k+1),jit=k=>[0,1.6,-1.4,.9,-.8][k],L=-X/s-70,Rr=(w-X)/s+90;
-  const sh=(x,o,q=1)=>{px.beginPath();px.ellipse(x+6,3,RC*1.16*q,10*q,0,0,7);px.fillStyle=`rgba(43,48,58,${o})`;px.fill()};
-  if(g<0){
-    const q=c/CT-n,go1=span(q,0,.42),low=span(q,.3,.53),open=span(q,.53,.64),up=span(q,.6,.78),back=span(q,.66,1);
-    const ty=top(n)+5.5,x=L+(0-L)*(go1-back)+1.5*sin(t*1.1),y=ty-54*(1-low)-62*(1-go1)-50*up-30*back,held=q<.55,rot=(-7-5*(1-go1)-4*back+.6*sin(t*1.3))*D;
-    if(n)sh(0,.26);else sh(0,.26*low,.8+.2*low);
-    for(let k=0;k<n;k++)coin(jit(k),top(k),k==n-1&&(held||k!=n-1));
-    px.save();px.translate(x,y);px.rotate(rot);hand('coin',open*(1-span(q,.86,1)),false);px.restore();
-    if(held){px.save();px.translate(x,y);px.rotate(rot*(1-low));coin(0,-5.5,true);px.restore()}else coin(jit(n),top(n),true);
-    px.save();px.translate(x,y);px.rotate(rot);hand('coin',open*(1-span(q,.86,1)),true);px.restore()}
-  else{
-    const inn=span(g,.5,2.7),shut=span(g,2.6,3.3),lift=span(g,3.4,4.3),out=span(g,3.9,7.6),dx=Rr*1.25*out,dy=-10*lift-16*out,x=Rr*(1-inn)+dx,y=top(NC-1)+1.6-46*(1-inn)+dy;
-    const H=f=>{px.save();px.translate(x,y);px.scale(-1,1);px.rotate((-6-5*(1-inn)-3*out)*D);hand('stack',1-shut,f);px.restore()};
-    if(out<.999){sh(dx,.26*(1-.55*lift));H(false);for(let k=0;k<NC;k++)coin(jit(k)+dx,top(k)+dy,k==NC-1);H(true)}}}
-
 /* ---------- the quill signs: Milvus ---------- */
+const sine=u=>.5-.5*cos(PI*cl(u)),span=(u,a,b)=>sine((u-a)/(b-a));
 const qc=$('#qc'),qx=qc.getContext('2d'),qr=$('#qr'),qi=new Image();let qReady=false;
 const SIG=['M2 -62C-14 -70 -12 -98 8 -99C30 -99 27 -60 21 -30C17 -10 9 4 -5 3C-16 1 -15 -11 -5 -11','M21 -34C27 -64 40 -96 52 -99C60 -99 53 -60 51 -34C50 -14 50 -3 53 0C58 -34 74 -92 90 -99C100 -100 89 -60 86 -34C84 -12 85 2 95 0C104 -3 111 -16 118 -40C115 -26 111 -2 120 0C129 1 137 -14 143 -27C153 -50 169 -96 160 -103C151 -106 147 -62 146 -34C145 -10 147 1 156 0C164 -1 170 -13 175 -28C178 -38 183 -43 187 -38C193 -30 189 -3 197 0C209 1 220 -24 215 -41C218 -30 228 -30 236 -39C233 -26 229 -1 240 0C252 0 260 -21 264 -40C261 -26 257 1 268 0C277 -1 284 -14 290 -27C294 -35 297 -42 300 -45C299 -30 316 -21 310 -7C305 5 290 3 288 -6','M126 -61C127 -62 129 -61 128 -59C127 -57 125 -58 126 -61','M322 -8C352 -14 384 -34 374 -48C364 -58 338 -30 300 -12C210 26 90 20 22 33C-8 40 -2 51 24 46C140 26 262 22 352 27'];
 const QW=24,QR=7,QB=4,QC=QW+QR+QB,sl=(x,y)=>[x-y*.2,y];
@@ -222,15 +189,15 @@ qi.onload=()=>{qReady=true;qr.firstElementChild.style.display='none';draw()};qi.
 /* ---------- one clock for everything; it stops off screen, in hidden tabs and on request ---------- */
 let on=!still.matches,t=0,last=0,ready=false;const seen=new Set(),btn=$('#pz');
 const ck=new Map(),T=(c,idle)=>on||t?ck.get(c)||0:idle;
-const draw=()=>{if(ready&&seen.has(kc))kite(t+2);if(seen.has(fc))air(t+2);if(seen.has(bc))book(T(bc,WR*2+.5));if(seen.has(tc))tax(T(tc,TS*5+1));if(seen.has(pc))pay(T(pc,7));if(seen.has(qr)&&qReady)sign(T(qr,QW+1.5))};
+const draw=()=>{if(ready&&seen.has(kc))kite(t+2);if(seen.has(fc))air(t+2);if(seen.has(bc))book(T(bc,WR*2+.5));if(seen.has(tc))tax(T(tc,TS*5+1));if(seen.has(qr)&&qReady)sign(T(qr,QW+1.5))};
 btn.setAttribute('aria-pressed',!on);let raf=0;const loop=n=>{raf=0;if(!on||document.hidden)return;const d=cl((n-last)/1000,0,.05);last=n;t+=d;for(const c of seen)ck.set(c,(ck.get(c)||0)+d);go();draw()};
 const go=()=>{if(on&&!raf&&!document.hidden&&seen.size)raf=requestAnimationFrame(loop)},start=()=>{last=performance.now();go()};
 const io=new IntersectionObserver(es=>{es.forEach(e=>e.isIntersecting?seen.add(e.target):seen.delete(e.target));draw();start()},{rootMargin:'-40px 0px'});
 const sync=()=>{btn.setAttribute('aria-pressed',!on);draw();start()};
 btn.addEventListener('click',()=>{on=!on;sync()});still.addEventListener('change',()=>{on=!still.matches;sync()});
 document.addEventListener('visibilitychange',start);new ResizeObserver(draw).observe(document.body);
-[fc,bc,tc,pc,qc].forEach(c=>{c.hidden=false;c.nextElementSibling?.matches?.('.still')&&(c.nextElementSibling.style.display='none')});[fc,bc,tc,pc,qr].forEach(c=>io.observe(c));
+[fc,bc,tc,qc].forEach(c=>{c.hidden=false;c.nextElementSibling?.matches?.('.still')&&(c.nextElementSibling.style.display='none')});[fc,bc,tc,qr].forEach(c=>io.observe(c));
 src.onload=()=>{ready=true;kc.hidden=false;$('.kite.still').style.visibility='hidden';io.observe(kc);draw()};src.src='img/feathers.svg';
 document.fonts?.ready.then(draw);
-window.__anim={set:v=>{on=false;t=v;[bc,tc,pc,qr].forEach(c=>ck.set(c,v));draw()}};
+window.__anim={set:v=>{on=false;t=v;[bc,tc,qr].forEach(c=>ck.set(c,v));draw()}};
 }
